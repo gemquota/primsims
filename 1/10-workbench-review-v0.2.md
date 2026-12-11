@@ -175,7 +175,7 @@ Camera/rendering consumes published state and is not a dependency of biological 
 
 ## 10. Workbench outcome
 
-**Selected:** 13 primitives as required across the full project lifecycle, 1 required-later/minimal-first, 1 deferred integration, and 3 optional/deferred analysis primitives as detailed above.
+**Selected:** 12 primitives required from the start, 2 additional primitives required later in the project lifecycle, 1 deferred integration, and 3 optional/deferred analysis primitives as detailed above. This is 14 selected primitives across the full project lifecycle.
 
 **Immediate build scope:** M1-A through M1-D.  
 **Next biological milestone:** M2 minimal living loop.  
