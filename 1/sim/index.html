@@ -42,14 +42,57 @@ class Sim{
 constructor(seed=20261211,n=260,bound="periodic"){this.seed=seed;this.r=new RNG(seed);this.f=new Fields(seed);this.a=new Agents;this.spatial=new SpatialHash(CAP,4);this.bound=bound;this.t=0;this.tick=0;this.paused=false;this.speed=1;this.mut=.08;this.sel=-1;this.diss=0;this.hist=[];this.ht=0;this.ms=0;for(let i=0;i<n;i++){let b=this.f.active[this.r.int(this.f.active.length)],p=[(b.x+this.r.next())*W/3,(b.y+this.r.next())*W/3,(b.z+this.r.next())*W/3];this.a.make(p,this.r,null,0,0,this.r.range(.65,1.25),this.r.range(.65,.95))}this.e0=this.ledger()}
 ledger(){let q=this.f.totals(),e=q.e+this.diss;for(let i=0;i<this.a.n;i++)if(this.a.alive[i])e+=this.a.e[i];return e}
 wrap(v){return this.bound==="periodic"?(v%W+W)%W:clamp(v,0,W)}
-step(){let start=performance.now(),a=this.a,f=this.f,dt=DT;f.step(dt);let n0=a.n;this.spatial.rebuild(a);for(let i=0;i<n0;i++){if(!a.alive[i])continue;let o=i*3,p=[a.p[o],a.p[o+1],a.p[o+2]],v=[a.v[o],a.v[o+1],a.v[o+2]];a.age[i]+=dt;let e=f.sample("energy",p),nut=f.sample("nutrient",p),g=[f.sample("energy",[p[0]+1.4,p[1],p[2]])-f.sample("energy",[p[0]-1.4,p[1],p[2]]),f.sample("energy",[p[0],p[1]+1.4,p[2]])-f.sample("energy",[p[0],p[1]-1.4,p[2]]),f.sample("energy",[p[0],p[1],p[2]+1.4])-f.sample("energy",[p[0],p[1],p[2]-1.4])];for(let k=0;k<3;k++)g[k]=g[k]*a.sense[i]+this.r.signed()*.42;let l=Math.hypot(...g)||1;for(let k=0;k<3;k++)v[k]=v[k]*.94+g[k]/l*a.mob[i]*.16;let speed=Math.hypot(...v),max=.85*a.mob[i];if(speed>max)v=v.map(q=>q*max/speed);let np=p.map((q,k)=>q+v[k]*dt*7);
-if(this.bound==="open"&&np.some(q=>q<0||q>W)){f.add("energy",p,a.e[i]);f.add("nutrient",p,a.m[i]);a.alive[i]=0;a.death++;continue}
-if(this.bound==="reflective")for(let k=0;k<3;k++)if(np[k]<0||np[k]>W){v[k]*=-.7;np[k]=clamp(np[k],0,W)}else{}else np=np.map(q=>this.wrap(q));
-a.p.set(np,o);a.v.set(v,o);f.ensure(np);let take=f.take("energy",np,Math.min(.0095*a.eff[i]*dt*30,e*.025));a.e[i]+=take;let cost=Math.min(a.e[i],(.095+.035*a.mob[i]+.018*speed)*dt);a.e[i]-=cost;this.diss+=cost;f.add("signal",np,.06*dt*a.sense[i]);let grow=Math.min(a.e[i],.035*dt);if(nut>.02&&grow>0){let mass=f.take("nutrient",np,Math.min(.025*dt,nut*.03));a.e[i]-=grow;this.diss+=grow;a.m[i]+=mass}
-if(a.pred[i]&&a.e[i]<2.2){let prey=-1,best2=1.45*1.45;this.spatial.forEachNear(np,1.45,a,this.bound,j=>{if(j===i||!a.alive[j]||a.pred[j])return;let q=j*3,dx=a.p[q]-np[0],dy=a.p[q+1]-np[1],dz=a.p[q+2]-np[2];if(this.bound==="periodic"){dx-=Math.round(dx/W)*W;dy-=Math.round(dy/W)*W;dz-=Math.round(dz/W)*W}let d=dx*dx+dy*dy+dz*dz;if(d<best2)best2=d,prey=j});if(prey>=0){let gain=a.e[prey]*.38,mass=a.m[prey]*.42;a.e[i]+=gain;a.m[i]+=mass;a.e[prey]-=gain;a.m[prey]-=mass;a.hunts++}}
-if(a.e[i]>3.1&&a.m[i]>1.12&&a.n<CAP&&this.r.next()<.8*dt&&a.e[i]>2.15&&a.m[i]>.78){a.e[i]-=1.05;a.m[i]-=.28;let gene={eff:clamp(a.eff[i]+this.r.signed()*this.mut,.35,2),sense:clamp(a.sense[i]+this.r.signed()*this.mut,.25,2.5),mob:clamp(a.mob[i]+this.r.signed()*this.mut,.2,2.2),pred:a.pred[i],hue:(a.hue[i]+this.r.signed()*this.mut*55+360)%360,line:a.parent[i]||a.id[i]};if(this.r.next()<this.mut*.3)gene.pred=gene.pred?0:1;a.make(np.map(q=>this.wrap(q+this.r.signed()*1.2)),this.r,gene,a.id[i],a.gen[i]+1,1.05,.28)}
-if(a.e[i]<=.015||a.age[i]>105+a.eff[i]*42||a.m[i]<=.04){f.add("energy",np,a.e[i]);f.add("nutrient",np,a.m[i]);a.e[i]=0;a.m[i]=0;a.alive[i]=0;a.death++}}
-this.tick++;this.t+=dt;this.ht+=dt;if(this.ht>=1){this.ht=0;this.hist.push({p:a.count()});if(this.hist.length>160)this.hist.shift()}this.ms=performance.now()-start}
+step(){
+const started=performance.now(),a=this.a,f=this.f,dt=DT,n0=a.n;
+f.step(dt);
+const moved=new Uint8Array(n0),nextP=new Float32Array(n0*3),nextV=new Float32Array(n0*3);
+for(let i=0;i<n0;i++){
+ if(!a.alive[i])continue;
+ const o=i*3,p=[a.p[o],a.p[o+1],a.p[o+2]],v=[a.v[o],a.v[o+1],a.v[o+2]];
+ const g=[f.sample("energy",[p[0]+1.4,p[1],p[2]])-f.sample("energy",[p[0]-1.4,p[1],p[2]]),f.sample("energy",[p[0],p[1]+1.4,p[2]])-f.sample("energy",[p[0],p[1]-1.4,p[2]]),f.sample("energy",[p[0],p[1],p[2]+1.4])-f.sample("energy",[p[0],p[1],p[2]-1.4])];
+ for(let k=0;k<3;k++)g[k]=g[k]*a.sense[i]+this.r.signed()*.42;
+ const gl=Math.hypot(...g)||1;for(let k=0;k<3;k++)v[k]=v[k]*.94+g[k]/gl*a.mob[i]*.16;
+ const speed=Math.hypot(...v),max=.85*a.mob[i];if(speed>max)for(let k=0;k<3;k++)v[k]*=max/speed;
+ let np=p.map((q,k)=>q+v[k]*dt*7);
+ if(this.bound==="open"&&np.some(q=>q<0||q>W)){f.add("energy",p,a.e[i]);f.add("nutrient",p,a.m[i]);a.alive[i]=0;a.death++;continue}
+ if(this.bound==="reflective"){for(let k=0;k<3;k++)if(np[k]<0||np[k]>W){v[k]*=-.7;np[k]=clamp(np[k],0,W)}}else np=np.map(q=>this.wrap(q));
+ nextP.set(np,o);nextV.set(v,o);moved[i]=1;a.age[i]+=dt;
+}
+for(let i=0;i<n0;i++)if(moved[i]){const o=i*3;a.p.set(nextP.subarray(o,o+3),o);a.v.set(nextV.subarray(o,o+3),o);f.ensure([a.p[o],a.p[o+1],a.p[o+2]])}
+this.spatial.rebuild(a);
+const energyDelta=new Float32Array(n0),massDelta=new Float32Array(n0),claimed=new Uint8Array(n0),predatorTarget=new Int32Array(n0);predatorTarget.fill(-1);
+for(let i=0;i<n0;i++){
+ if(!moved[i]||!a.pred[i]||a.e[i]>=2.2)continue;
+ const o=i*3,np=[a.p[o],a.p[o+1],a.p[o+2]];let prey=-1,best2=1.45*1.45;
+ this.spatial.forEachNear(np,1.45,a,this.bound,j=>{
+  if(j===i||!moved[j]||claimed[j]||a.pred[j])return;
+  const q=j*3;let dx=a.p[q]-np[0],dy=a.p[q+1]-np[1],dz=a.p[q+2]-np[2];
+  if(this.bound==="periodic"){dx-=Math.round(dx/W)*W;dy-=Math.round(dy/W)*W;dz-=Math.round(dz/W)*W}
+  const d=dx*dx+dy*dy+dz*dz;
+  if(d<best2||(d===best2&&(prey<0||a.id[j]<a.id[prey]))){best2=d;prey=j}
+ });
+ if(prey>=0){claimed[prey]=1;predatorTarget[i]=prey;const gain=a.e[prey]*.38,biomass=a.m[prey]*.42;energyDelta[i]+=gain;energyDelta[prey]-=gain;massDelta[i]+=biomass;massDelta[prey]-=biomass}
+}
+for(let i=0;i<n0;i++)if(energyDelta[i]||massDelta[i]){a.e[i]=Math.max(0,a.e[i]+energyDelta[i]);a.m[i]=Math.max(0,a.m[i]+massDelta[i]);if(predatorTarget[i]>=0)a.hunts++}
+const birthQueue=[];
+for(let i=0;i<n0;i++){
+ if(!moved[i]||!a.alive[i])continue;
+ const o=i*3,p=[a.p[o],a.p[o+1],a.p[o+2]],speed=Math.hypot(a.v[o],a.v[o+1],a.v[o+2]),localEnergy=f.sample("energy",p),nut=f.sample("nutrient",p);
+ a.e[i]+=f.take("energy",p,Math.min(.0095*a.eff[i]*dt*30,localEnergy*.025));
+ const cost=Math.min(a.e[i],(.095+.035*a.mob[i]+.018*speed)*dt);a.e[i]-=cost;this.diss+=cost;f.add("signal",p,.06*dt*a.sense[i]);
+ const grow=Math.min(a.e[i],.035*dt);
+ if(nut>.02&&grow>0){const biomass=f.take("nutrient",p,Math.min(.025*dt,nut*.03));a.e[i]-=grow;this.diss+=grow;a.m[i]+=biomass}
+ if(a.e[i]>3.1&&a.m[i]>1.12&&a.e[i]>2.15&&a.m[i]>.78&&this.r.next()<.8*dt){
+  const gene={eff:clamp(a.eff[i]+this.r.signed()*this.mut,.35,2),sense:clamp(a.sense[i]+this.r.signed()*this.mut,.25,2.5),mob:clamp(a.mob[i]+this.r.signed()*this.mut,.2,2.2),pred:a.pred[i],hue:(a.hue[i]+this.r.signed()*this.mut*55+360)%360,line:a.parent[i]||a.id[i]};
+  if(this.r.next()<this.mut*.3)gene.pred=gene.pred?0:1;
+  birthQueue.push({p:p.map(q=>this.wrap(q+this.r.signed()*1.2)),gene,parent:a.id[i],gen:a.gen[i]+1});
+ }
+ if(a.e[i]<=.015||a.age[i]>105+a.eff[i]*42||a.m[i]<=.04){f.add("energy",p,a.e[i]);f.add("nutrient",p,a.m[i]);a.e[i]=0;a.m[i]=0;a.alive[i]=0;a.death++}
+}
+for(const birth of birthQueue)if(a.n<CAP){a.make(birth.p,this.r,birth.gene,birth.parent,birth.gen,1.05,.28);a.e[a.n-1]=1.05;a.m[a.n-1]=.28}
+this.tick++;this.t+=dt;this.ht+=dt;if(this.ht>=1){this.ht=0;this.hist.push({p:a.count()});if(this.hist.length>160)this.hist.shift()}
+this.ms=performance.now()-started
+}
 snapshot(){let out=[];for(let i=0;i<this.a.n;i++)if(this.a.alive[i])out.push({id:this.a.id[i],parent:this.a.parent[i],generation:this.a.gen[i],position:Array.from(this.a.p.slice(i*3,i*3+3)),energy:this.a.e[i],biomass:this.a.m[i],age:this.a.age[i]});return {seed:this.seed,tick:this.tick,time:this.t,boundary:this.bound,mutation:this.mut,organisms:out}}
 }
 const cv=$("world"),gl=cv.getContext("webgl2",{alpha:false,antialias:true}),status=$("renderStatus");let sim=new Sim(),program=null,buf=null,L={};if(!gl)status.textContent="WebGL2 unavailable · simulation state active";
