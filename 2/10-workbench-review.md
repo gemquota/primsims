@@ -104,3 +104,16 @@ No claim of molecular accuracy, full fluid dynamics, pressure-wave solver, elect
 ## 9. Workbench outcome
 
 The first prototype is a 2D discrete material lattice with one material parcel per logical pixel and explicit per-cell thermal and kinematic state. CPU typed-array execution is selected as the correctness baseline. The visual layer maps physical state to colour. The project remains independent of Project 01.
+
+
+## 10. Prototype verification · v0.1
+
+The first implementation is committed under `2/sim/`. Validation performed against the browser-independent simulation core with a lightweight DOM/canvas harness:
+
+- JavaScript syntax compilation: passed.
+- Sand settling: one seeded sand cell reaches the bottom boundary and remains there after 250 ticks.
+- Phase transitions: heated water becomes steam; heated ice becomes water; cooled water becomes ice.
+- Determinism: the same seeded mixed preset advanced for 180 ticks produces the same material-state hash (901556980) and occupied-cell count (8,819) on repeated runs.
+- State validity: all sampled temperatures remained finite in the deterministic run.
+
+This is a logic harness, not a real-device rendering or mobile performance test. The first prototype uses CPU typed arrays and a 320×190 logical grid. No GPU acceleration or strict energy conservation is claimed.
