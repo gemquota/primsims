@@ -189,8 +189,11 @@
 "use strict";
 /* ============================================================
    ALIEN ECOLOGY m/1/c — a ternary star system in one file.
-   Planets are 1/10 the linear size of the m/1/b worlds
-   (2,600 x 1,300 sim units, radius ~100). Six circumbinary
+   Planets are 1/4 the linear size they were (650 x 325 sim
+   units, radius ~25) and the whole system is 1/8 its former
+   size: orbits, star separations and travel distances shrank
+   8x, organism sizes/speeds/vision and moon orbits 4x with
+   their planets, camera dolly rescaled to suit. Six circumbinary
    planets and seventeen moons orbit an inner binary (A+B)
    with a third red-dwarf companion (C). Void-migrant animals
    fly between planets carrying riders and gut seeds; plasma
@@ -222,12 +225,12 @@ function vnoise(x,y){
 function fbm(x,y,oct){ let s=0,a=0.5,f=1,n=0; for(let i=0;i<oct;i++){ s+=a*vnoise(x*f,y*f); n+=a; a*=0.5; f*=2.03; } return s/n; }
 
 // ---------- world constants ----------
-const WORLD_W = 2600, WORLD_H = 1300;          // m/1/c: exactly 1/10 the linear size of the m/1/b worlds (26000x13000), 1/100 the living area
-const CELL = 8.125;                            // terrain grid cell -> 320x160 heightfield per planet
-const POP_CAP = 7000;                          // population cap at the smaller scale (animals are relatively larger; see DIST_K)
-const DIST_K = 0.22;                           // interaction ranges (vision, reach, group horizons) scale by ~0.22, not 0.1:
-                                               // at 0.1 encounter rates collapse; at 1.0 everyone sees everyone. 0.22 keeps
-                                               // neighbour counts and ecology dynamics close to m/1/b on a 1/10 planet.
+const WORLD_W = 650, WORLD_H = 325;            // m/1/c rescale: planets exactly 1/4 their former linear size (was 2600x1300), 1/16 the living area
+const CELL = 2.03125;                          // terrain grid cell -> same 320x160 heightfield per planet
+const POP_CAP = 7000;                          // population cap unchanged: density x16 but vision area /16, encounter rates preserved
+const DIST_K = 0.055;                          // interaction ranges (vision, reach, group horizons) at 1/4 of the previous
+                                               // 0.22: every surface distance, speed and body size below is exactly 1/4,
+                                               // so neighbour counts and ecology dynamics are preserved on the 1/4 planet.
 const GW = Math.ceil(WORLD_W/CELL), GH = Math.ceil(WORLD_H/CELL);
 const DAY_LEN = 90;                            // seconds per full day at 1×
 const YEAR_LEN = DAY_LEN * 12;                 // 12 days per orbit / year
@@ -341,7 +344,7 @@ const sysStats = { departures:0, arrivals:0, flightDeaths:0, colonisations:0, ri
 // companion on an inclined outer orbit. Each star carries its own plasma
 // ecology (cohorts below, ticked in starEcologyTick).
 const STARS = [
-  { id:"A", name:"Solenne",  type:"G2V", kind:"gold sun",      radius:260, mass:1.00, lum:1.00,
+  { id:"A", name:"Solenne",  type:"G2V", kind:"gold sun",      radius:32.5, mass:1.00, lum:1.00,
     color:[1.0,0.86,0.55], glow:[1.0,0.72,0.34], css:"#ffd166", activity:0.45, actPeriod:1500, actPhase:0.4, flareTimer:rr(50,120),
     ecology:[
       {name:"Flare Bloom",        role:"photosynthetic plasma", count:4200},
@@ -351,7 +354,7 @@ const STARS = [
       {name:"Sunspot Burrower",   role:"lives in cool spots", count:1500},
       {name:"Magnetotail Krill",  role:"filters the solar wind", count:5200},
     ]},
-  { id:"B", name:"Vesperine", type:"K4V", kind:"amber dwarf",  radius:190, mass:0.62, lum:0.38,
+  { id:"B", name:"Vesperine", type:"K4V", kind:"amber dwarf",  radius:23.75, mass:0.62, lum:0.38,
     color:[1.0,0.66,0.34], glow:[1.0,0.52,0.20], css:"#ff9e57", activity:0.55, actPeriod:980, actPhase:2.2, flareTimer:rr(40,100),
     ecology:[
       {name:"Flare Bloom",        role:"photosynthetic plasma", count:2400},
@@ -361,7 +364,7 @@ const STARS = [
       {name:"Sunspot Burrower",   role:"lives in cool spots", count:2100},
       {name:"Magnetotail Krill",  role:"filters the solar wind", count:3000},
     ]},
-  { id:"C", name:"Rubeus",   type:"M2V", kind:"red dwarf",     radius:120, mass:0.38, lum:0.09,
+  { id:"C", name:"Rubeus",   type:"M2V", kind:"red dwarf",     radius:15, mass:0.38, lum:0.09,
     color:[1.0,0.38,0.24], glow:[0.95,0.30,0.16], css:"#ff6b57", activity:0.70, actPeriod:640, actPhase:4.1, flareTimer:rr(30,80),
     ecology:[
       {name:"Flare Bloom",        role:"photosynthetic plasma", count:1100},
@@ -370,15 +373,15 @@ const STARS = [
       {name:"Magnetotail Krill",  role:"filters the solar wind", count:1400},
     ]},
 ];
-const BINARY_PERIOD = 420, BINARY_SEP = 850;   // A orbits 300 from barycentre, B 550, opposite phases
-const C_ORBIT_R = 12800, C_PERIOD = 5200, C_INCL = 0.32;
+const BINARY_PERIOD = 420, BINARY_SEP = 106.25; // system 1/8: A orbits 37.5 from barycentre, B 68.75, opposite phases
+const C_ORBIT_R = 1600, C_PERIOD = 5200, C_INCL = 0.32; // 1/8 system scale
 function starPos(st){
   if(st.id==="C"){
     const a = sysT/C_PERIOD*Math.PI*2 + 2.1;
     return [Math.cos(a)*C_ORBIT_R, Math.sin(a)*C_ORBIT_R*Math.sin(C_INCL), Math.sin(a)*C_ORBIT_R*Math.cos(C_INCL)];
   }
   const a = sysT/BINARY_PERIOD*Math.PI*2 + 0.7;
-  const d = st.id==="A"? 300 : 550, sgn = st.id==="A"? -1 : 1;
+  const d = st.id==="A"? 37.5 : 68.75, sgn = st.id==="A"? -1 : 1;
   return [sgn*Math.cos(a)*d, sgn*Math.sin(a)*d*0.14, sgn*Math.sin(a)*d];
 }
 function starLifeTotal(st){ let n=0; for(const e of st.ecology) n+=e.count; return Math.round(n); }
@@ -388,9 +391,9 @@ let activePlanet = null;
 let focusKind = "planet", focusStar = null, focusMoon = null, focusTraveller = null, systemView = false;
 let layerView = "all";
 let MOONS = [
-  { name:"Vesper",  period: DAY_LEN*2.7,  size: 15, dist: 178, mass: 1.0,  hue: 190, angle: 0.6, incl: 0.22 },
-  { name:"Threnody",period: DAY_LEN*5.3,  size: 10, dist: 238, mass: 0.62, hue: 300, angle: 2.9, incl: -0.38 },
-  { name:"Io Minor",period: DAY_LEN*11.1, size: 6,  dist: 312, mass: 0.38, hue: 45,  angle: 5.1, incl: 0.55 },
+  { name:"Vesper",  period: DAY_LEN*2.7,  size: 3.75, dist: 44.5, mass: 1.0,  hue: 190, angle: 0.6, incl: 0.22 },
+  { name:"Threnody",period: DAY_LEN*5.3,  size: 2.5, dist: 59.5, mass: 0.62, hue: 300, angle: 2.9, incl: -0.38 },
+  { name:"Io Minor",period: DAY_LEN*11.1, size: 1.5,  dist: 78, mass: 0.38, hue: 45,  angle: 5.1, incl: 0.55 },
 ];
 function seasonName(p){
   // p: orbitPhase; northern-hemisphere naming
@@ -432,23 +435,23 @@ function layerEnv(o){
   const depth = Math.max(0, -o.z), alt = Math.max(0, o.z);
   let light = surfLight, oxygen = chem.oxygen, pressure = 1, food = 0, temp = tempAt(o.x,o.y);
   if(o.layer==="deep" || o.layer==="trench"){
-    light = surfLight*Math.exp(-depth/16);
-    pressure = 1 + depth*0.55;
-    oxygen = chem.oxygen*(0.55 + 0.45*Math.exp(-depth/60)) + chem.nutrients*0.05;
-    temp = lerp(temp, 3.5, clamp(depth/70,0,0.92));
+    light = surfLight*Math.exp(-depth/4);
+    pressure = 1 + depth*2.2;
+    oxygen = chem.oxygen*(0.55 + 0.45*Math.exp(-depth/15)) + chem.nutrients*0.05;
+    temp = lerp(temp, 3.5, clamp(depth/17.5,0,0.92));
     food = chem.nutrients*(0.35 + 0.65*clamp((sim.seaLevel-heightAt(o.x,o.y))/0.3,0,1));
   } else if(o.layer==="cave"){
-    light = 0.015; pressure = 1 + depth*0.08;
+    light = 0.015; pressure = 1 + depth*0.32;
     oxygen = chem.oxygen*0.72; temp = lerp(temp, 13, 0.65);
     food = caveAt(o.x,o.y)*(0.4+chem.nutrients*0.6);
   } else if(o.layer==="subsurface"){
-    light = 0; pressure = 1 + depth*0.12;
+    light = 0; pressure = 1 + depth*0.48;
     oxygen = chem.oxygen*0.5; temp = lerp(temp, 16, 0.55);
     food = mycoAt(o.x,o.y);
   } else if(o.layer==="sky"){
-    light = clamp(surfLight*1.15,0,1); pressure = Math.exp(-alt/55);
-    oxygen = chem.oxygen*Math.exp(-alt/90);
-    temp -= alt*0.32;
+    light = clamp(surfLight*1.15,0,1); pressure = Math.exp(-alt/13.75);
+    oxygen = chem.oxygen*Math.exp(-alt/22.5);
+    temp -= alt*1.28;
     food = clamp(moistAt(o.x,o.y)*surfLight,0,1);
   }
   return { light, oxygen, pressure, food, temp,
@@ -491,7 +494,7 @@ function updateCelestial(dt){
       const sp = starPos(st);
       const dx = sp[0]-pp[0], dy = sp[1]-pp[1], dz = sp[2]-pp[2];
       const d = Math.hypot(dx,dy,dz) || 1;
-      flux += st.lum * Math.pow(2600/d, 2);
+      flux += st.lum * Math.pow(325/d, 2); // 325 = Verdance orbit at 1/8 system scale; flux preserved
       dirs.push({ st, d, dir:[dx/d, dy/d, dz/d] });
     }
     sim.starFlux = flux;
@@ -575,7 +578,7 @@ const SPECIES_DEFS = [
  {cat:"flora_aqua", sub:"Vent gardens",   name:"Abyssal Glow Kelp", hue:190,size:2.2, diet:"photo", spread:0.45,layer:"trench", countScale:0.4},
  {cat:"flora_land", sub:"Crystal gardens",name:"Cave Crystal Bloom",hue:265,size:1.2, diet:"photo", spread:0.5, layer:"cave", countScale:0.5},
  {cat:"flora_land", sub:"Mycelial networks",name:"Rootweb Mat",    hue:32, size:1.5, diet:"photo", spread:0.8, layer:"subsurface", countScale:0.6},
- {cat:"flora_aqua", sub:"Drift blooms",   name:"Sky Plankton Veil", hue:85, size:1.0, diet:"photo", spread:1.0, layer:"sky", alt:62, countScale:0.7},
+ {cat:"flora_aqua", sub:"Drift blooms",   name:"Sky Plankton Veil", hue:85, size:1.0, diet:"photo", spread:1.0, layer:"sky", alt:15.5, countScale:0.7},
  {cat:"fauna_aqua", sub:"Filter schools", name:"Abyssal Lantern Grazer",hue:195,size:0.9,diet:"filter",speed:0.9,sense:0.9,aggro:0.0,social:0.9,layer:"deep",countScale:0.55},
  {cat:"fauna_aqua", sub:"Bottom dwellers",name:"Vent Chimney Crab", hue:8,  size:1.1, diet:"omni", speed:0.7, sense:0.9, aggro:0.5, social:0.4, layer:"deep", countScale:0.45},
  {cat:"fauna_aqua", sub:"Reef hunters",   name:"Trench Leviathan",  hue:225,size:2.7, diet:"pred", speed:1.4, sense:1.5, aggro:0.85,social:0.15,layer:"trench",countScale:0.22},
@@ -583,12 +586,12 @@ const SPECIES_DEFS = [
  {cat:"fauna_land", sub:"Grazers",        name:"Crystal Grazer",    hue:300,size:1.1, diet:"herb", speed:0.8, sense:0.8, aggro:0.1, social:0.65,layer:"cave",countScale:0.45},
  {cat:"fauna_land", sub:"Omnivore kin",   name:"Rootweb Shepherd",  hue:70, size:0.9, diet:"omni", speed:0.9, sense:1.1, aggro:0.25,social:0.85,layer:"subsurface",countScale:0.5,cognition:0.62},
  {cat:"fauna_land", sub:"Symbionts",      name:"Mycelial Mole",     hue:40, size:0.8, diet:"herb", speed:0.7, sense:0.8, aggro:0.05,social:0.7, layer:"subsurface",countScale:0.5,symbiotic:true},
- {cat:"fauna_aerial",sub:"Soarers",       name:"Storm Ray",         hue:205,size:1.9, diet:"pred", speed:1.8, sense:1.6, aggro:0.65,social:0.55,layer:"sky",alt:78,countScale:0.4},
- {cat:"fauna_aerial",sub:"Pollinators",   name:"Cloud Grazer",      hue:160,size:0.8, diet:"herb", speed:1.4, sense:1.0, aggro:0.0, social:0.9, layer:"sky",alt:54,countScale:0.55},
+ {cat:"fauna_aerial",sub:"Soarers",       name:"Storm Ray",         hue:205,size:1.9, diet:"pred", speed:1.8, sense:1.6, aggro:0.65,social:0.55,layer:"sky",alt:19.5,countScale:0.4},
+ {cat:"fauna_aerial",sub:"Pollinators",   name:"Cloud Grazer",      hue:160,size:0.8, diet:"herb", speed:1.4, sense:1.0, aggro:0.0, social:0.9, layer:"sky",alt:13.5,countScale:0.55},
  // — void migrants: animals that fly between planets (m/1/c) —
- {cat:"fauna_aerial",sub:"Void migrants", name:"Voidwing Moth",    hue:262,size:1.5, diet:"herb", speed:2.3, sense:1.7, aggro:0.05,social:0.88,layer:"sky",alt:88,countScale:0.55,void:true,cognition:0.52},
- {cat:"fauna_aerial",sub:"Void migrants", name:"Comet Ray",        hue:190,size:1.9, diet:"omni", speed:2.1, sense:1.6, aggro:0.35,social:0.72,layer:"sky",alt:96,countScale:0.45,void:true,cognition:0.64},
- {cat:"fauna_aerial",sub:"Void migrants", name:"Balloon Shepherd", hue:95, size:1.2, diet:"omni", speed:1.7, sense:1.4, aggro:0.1, social:0.95,layer:"sky",alt:80,countScale:0.5,void:true,cognition:0.72},
+ {cat:"fauna_aerial",sub:"Void migrants", name:"Voidwing Moth",    hue:262,size:1.5, diet:"herb", speed:2.3, sense:1.7, aggro:0.05,social:0.88,layer:"sky",alt:22,countScale:0.55,void:true,cognition:0.52},
+ {cat:"fauna_aerial",sub:"Void migrants", name:"Comet Ray",        hue:190,size:1.9, diet:"omni", speed:2.1, sense:1.6, aggro:0.35,social:0.72,layer:"sky",alt:24,countScale:0.45,void:true,cognition:0.64},
+ {cat:"fauna_aerial",sub:"Void migrants", name:"Balloon Shepherd", hue:95, size:1.2, diet:"omni", speed:1.7, sense:1.4, aggro:0.1, social:0.95,layer:"sky",alt:20,countScale:0.5,void:true,cognition:0.72},
 ];
 // --- social organisation: who packs, herds, schools and flocks ---
 // pack = coordinated land group with an alpha (hunters + social grazers)
@@ -896,17 +899,17 @@ function mediumOK(cat, x, y, layer){
 }
 function spawnPoint(cat, layer){
   for(let tries=0; tries<110; tries++){
-    const x = rr(0,WORLD_W), y = rr(90,WORLD_H-90);
+    const x = rr(0,WORLD_W), y = rr(22.5,WORLD_H-22.5);
     if(mediumOK(cat,x,y,layer)) return {x,y};
   }
   return {x: rr(0,WORLD_W), y: WORLD_H/2};
 }
 function layerZ(layer, altTarget){
-  if(layer==="sky") return (altTarget ?? rr(10,22)) + rr(-4,4);
-  if(layer==="deep") return rr(-58,-34);
-  if(layer==="trench") return rr(-96,-72);
-  if(layer==="cave") return rr(-42,-20);
-  if(layer==="subsurface") return rr(-20,-8);
+  if(layer==="sky") return (altTarget ?? rr(2.5,5.5)) + rr(-1,1);
+  if(layer==="deep") return rr(-14.5,-8.5);
+  if(layer==="trench") return rr(-24,-18);
+  if(layer==="cave") return rr(-10.5,-5);
+  if(layer==="subsurface") return rr(-5,-2);
   return 0;
 }
 function makeOrganism(spRec, genome, brain, x, y, parents){
@@ -969,7 +972,7 @@ function seedWorld(){
     const rec = registerSpecies(def, g0);
     def._rec = rec;
     if((def.cognition||0)>=0.58){ rec.culture.tech=1; rec.culture.tools=[0]; rec.culture.inventions=["Sharp stone tools"]; }
-    const n = Math.round((def.diet==="photo"? ri(76,122) : ri(32,56)) * (def.countScale||1)); // 1/10 planet: ~1/4 the headcount, higher density
+    const n = Math.round((def.diet==="photo"? ri(76,122) : ri(32,56)) * (def.countScale||1)); // 1/4 planet: same headcount, 16x density, 1/4 vision — encounter rates preserved
     for(let i=0;i<n;i++){
       const p = spawnPoint(def.cat, def.layer || (def.cat==="fauna_aerial"?"sky":"surface"));
       const g = mutate(cloneGenome(g0), 0.5); g.hue = g0.hue + rr(-8,8);
@@ -1000,7 +1003,7 @@ function assignInitialGroups(){
       const members = [seed];
       for(let i=ungrouped.length-1;i>=0 && members.length<9;i--){
         const c = ungrouped[i];
-        if(Math.hypot(dxWrap(c.x,seed.x), c.y-seed.y) < 1150){ members.push(c); ungrouped.splice(i,1); }
+        if(Math.hypot(dxWrap(c.x,seed.x), c.y-seed.y) < 287.5){ members.push(c); ungrouped.splice(i,1); }
       }
       if(members.length>=3){
         const pid = "grp"+(_nextPackId++);
@@ -1015,7 +1018,7 @@ function assignInitialGroups(){
 }
 
 // spatial hash for neighbour queries
-const SH_CELL = 175; // ~radius/2: minimises candidate scans per neighbour query // scaled with the vision/interaction ranges at 1/10 planet size
+const SH_CELL = 43.75; // ~vision/2: minimises candidate scans per neighbour query // scaled 1/4 with the vision/interaction ranges
 const orgById = new Map(); // id -> organism, rebuilt with the hash (replaces O(n) organisms.find lookups)
 // flat cell array instead of a string-keyed Map: at 100x scale the hash is
 // rebuilt and queried thousands of times per step, and array indexing beats
@@ -1047,7 +1050,7 @@ function neighbours(o, radius, out){
       for(let j=0;j<arr.length;j++){
         const n = arr[j];
         if(n===o) continue;
-        let ndx = n.x-o.x; if(ndx>1300) ndx-=2600; else if(ndx<-1300) ndx+=2600; // dxWrap inlined (hot)
+        let ndx = n.x-o.x; if(ndx>325) ndx-=650; else if(ndx<-325) ndx+=650; // dxWrap inlined (hot)
         const ndy = n.y-o.y;
         if(ndx*ndx + ndy*ndy <= r2) out.push(n);
       }
@@ -1066,7 +1069,7 @@ for(let r=0;r<RAY_COUNT;r++){ const off=(r/(RAY_COUNT-1)-0.5)*RAY_SPREAD; RAY_CO
 const _hitD=new Float64Array(RAY_COUNT), _hitKind=new Int8Array(RAY_COUNT), _hitObj=new Array(RAY_COUNT);
 function castVision(o, near){
   const g = o.genome;
-  const range = Math.min(165 + g.sense*330, 340), range2 = range*range; // DIST_K-scaled vision
+  const range = Math.min(41.25 + g.sense*82.5, 85), range2 = range*range; // DIST_K-scaled vision, 1/4
   const hitD=_hitD, hitKind=_hitKind, hitObj=_hitObj;
   for(let r=0;r<RAY_COUNT;r++){ hitD[r]=range; hitKind[r]=0; hitObj[r]=null; }
   // one bearing per neighbour, tested against all 5 rays (was: one atan2 per
@@ -1076,13 +1079,13 @@ function castVision(o, near){
   const cosA = Math.cos(o.angle), sinA = Math.sin(o.angle);
   const rayCos = RAY_COS, raySin = RAY_SIN;
   for(const n of near){
-    let dx = n.x-o.x; if(dx>1300) dx-=2600; else if(dx<-1300) dx+=2600;
+    let dx = n.x-o.x; if(dx>325) dx-=650; else if(dx<-325) dx+=650;
     const dy = n.y-o.y;
     const d2 = dx*dx + dy*dy;
-    if(d2>range2 || d2<1) continue;
+    if(d2>range2 || d2<0.0625) continue;
     const d = Math.sqrt(d2);
     const lx = dx*cosA + dy*sinA, ly = -dx*sinA + dy*cosA; // forward / left in the organism's frame
-    const bodyR = 14 + n.genome.size*30;
+    const bodyR = 3.5 + n.genome.size*7.5;
     let rel = -1;
     for(let r=0;r<RAY_COUNT;r++){
       if(d>=hitD[r]) continue;
@@ -1119,7 +1122,7 @@ function castVision(o, near){
 }
 function relation(me, other){
   if(LAYER_COMPAT[me.layerCode][other.layerCode]!==1) return "neutral"; // layerCompatible inlined (hot)
-  if(Math.abs(me.z-other.z) > 70 && me.layer!=="sky" && other.layer!=="sky") return "neutral";
+  if(Math.abs(me.z-other.z) > 17.5 && me.layer!=="sky" && other.layer!=="sky") return "neutral";
   const myDiet = me.species.diet, theirCat = other.species.cat;
   if(other.species.diet==="photo"){
     return (myDiet==="herb"||myDiet==="omni")? "food" : "neutral";
@@ -1169,7 +1172,7 @@ function reproduce(a, b){
   if(iso > 0.42) return null; // reproductive isolation: no viable offspring
   const g = mutate(crossover(a.genome, b.genome), 1);
   const br = (a.brain&&b.brain)? inheritBrain(a.brain, b.brain, 1) : null;
-  const child = makeOrganism(a.species, g, br, a.x+rr(-32,32), a.y+rr(-32,32), [a,b]);
+  const child = makeOrganism(a.species, g, br, a.x+rr(-8,8), a.y+rr(-8,8), [a,b]);
   child.energy = 0.35;
   if(iso > 0.30) child.fertile = rnd() < 0.35; // hybrid zone: most hybrids sterile
   a.energy -= 0.16; b.energy -= 0.16;
@@ -1226,15 +1229,15 @@ function flockSteer(me, near){
   const mode = me.socialMode; if(!mode) return null;
   const strength = MODE_STRENGTH[mode]||0.6;
   let n=0, cx=0, cy=0, ax=0, ay=0, sx=0, sy=0, packN=0;
-  const sepR = mode==="school"||mode==="flock"? 68 : 86;
+  const sepR = mode==="school"||mode==="flock"? 17 : 21.5;
   for(const o of near){
     if(o.species!==me.species) continue;
-    let dx = o.x-me.x; if(dx>1300) dx-=2600; else if(dx<-1300) dx+=2600;
+    let dx = o.x-me.x; if(dx>325) dx-=650; else if(dx<-325) dx+=650;
     const dy = o.y-me.y;
     const d2 = dx*dx+dy*dy;
     n++; cx+=dx; cy+=dy; ax+=Math.cos(o.angle); ay+=Math.sin(o.angle);
     if(o.packId && o.packId===me.packId) packN++;
-    if(d2 < sepR*sepR && d2>1){ const d=Math.sqrt(d2); const w=(sepR-d)/sepR; sx -= (dx/d)*w; sy -= (dy/d)*w; }
+    if(d2 < sepR*sepR && d2>0.0625){ const d=Math.sqrt(d2); const w=(sepR-d)/sepR; sx -= (dx/d)*w; sy -= (dy/d)*w; }
   }
   if(n===0) return null;
   cx/=n; cy/=n; // cohesion: toward local centre (relative coords)
@@ -1242,7 +1245,7 @@ function flockSteer(me, near){
   let vx=0, vy=0;
   // cohesion only pulls when the group centre is meaningfully away —
   // a tight group shouldn't collapse into a point
-  if(cohDist>60){ vx += (cx/cohDist)*0.55*strength; vy += (cy/cohDist)*0.55*strength; }
+  if(cohDist>15){ vx += (cx/cohDist)*0.55*strength; vy += (cy/cohDist)*0.55*strength; }
   // pack-mates pull harder than mere conspecifics (stay with YOUR group)
   const am = Math.hypot(ax,ay);
   if(am>0.01){ vx += (ax/am)*0.5*strength; vy += (ay/am)*0.5*strength; } // alignment
@@ -1318,8 +1321,8 @@ function stepOrganism(o, dt){
           // overburdened: fruit drops, chance of a sapling at the drip line
           o.fruit -= 1;
           if(organisms.length<POP_CAP && rnd()<0.35){
-            const a2 = rr(0,Math.PI*2), d2 = rr(60,140);
-            const nx2 = wrapX(o.x+Math.cos(a2)*d2), ny2 = clamp(o.y+Math.sin(a2)*d2, 14, WORLD_H-14);
+            const a2 = rr(0,Math.PI*2), d2 = rr(15,35);
+            const nx2 = wrapX(o.x+Math.cos(a2)*d2), ny2 = clamp(o.y+Math.sin(a2)*d2, 3.5, WORLD_H-3.5);
             if(mediumOK(cat,nx2,ny2,sp.layer)){ const sap = makeOrganism(sp, mutate(cloneGenome(g),0.6), null, nx2, ny2, [o,o]); sap.energy=0.3; sim.births++; }
           }
         }
@@ -1335,7 +1338,7 @@ function stepOrganism(o, dt){
       if(o.shroomTimer<=0){
         o.shroomTimer = rr(10,20);
         if(o.shrooms<5){
-          neighbours(o, 270, _near);
+          neighbours(o, 67.5, _near);
           let nearTree = false;
           for(const n of _near){ if(isCanopyTree(n)){ nearTree = true; break; } }
           const moistHere = moistAt(o.x,o.y);
@@ -1345,8 +1348,8 @@ function stepOrganism(o, dt){
       }
     }
     if(o.energy>0.7 && organisms.length<POP_CAP && rnd()<dt*0.09*g.fertility*(spSpread(sp))){
-      const a = rr(0,Math.PI*2), d = rr(42, 200);
-      const nx = wrapX(o.x+Math.cos(a)*d), ny = clamp(o.y+Math.sin(a)*d, 14, WORLD_H-14);
+      const a = rr(0,Math.PI*2), d = rr(10.5, 50);
+      const nx = wrapX(o.x+Math.cos(a)*d), ny = clamp(o.y+Math.sin(a)*d, 3.5, WORLD_H-3.5);
       if(mediumOK(cat,nx,ny,sp.layer)){
         const cg = mutate(cloneGenome(g), 0.7);
         const child = makeOrganism(sp, cg, null, nx, ny, [o,o]);
@@ -1358,7 +1361,7 @@ function stepOrganism(o, dt){
   }
 
   // --- animals: sense, think, act ---
-  neighbours(o, 340, _near); // neighbour horizon: vision/flock/feeding all live inside this
+  neighbours(o, 85, _near); // neighbour horizon: vision/flock/feeding all live inside this
   o._vt = (o._vt||0)+1;
   const vis = (o.vision && (o._vt&1)===0)? {foodSig:o._foodSig||0, threatSig:o._threatSig||0, rays:o.vision}
                                          : castVision(o, _near);
@@ -1367,10 +1370,10 @@ function stepOrganism(o, dt){
   let kinNear=0, mateNear=0;
   for(const n of _near){
     if(n.species!==sp) continue;
-    let sdx = n.x-o.x; if(sdx>1300) sdx-=2600; else if(sdx<-1300) sdx+=2600;
+    let sdx = n.x-o.x; if(sdx>325) sdx-=650; else if(sdx<-325) sdx+=650;
     const sdy = n.y-o.y, sd2 = sdx*sdx + sdy*sdy;
-    if(sd2<23800) kinNear++;
-    if(sd2<39600 && n.age>20 && o.age>20) mateNear++;
+    if(sd2<1487.5) kinNear++;
+    if(sd2<2475 && n.age>20 && o.age>20) mateNear++;
     if(kinNear>=8 && mateNear>=6) break; // both counts saturate in input 12 — counting further changes nothing
   }
   const lunar = MOONS[0].angle%(Math.PI*2);
@@ -1378,7 +1381,7 @@ function stepOrganism(o, dt){
   const inp = new Array(N_IN);
   inp[0]=1; inp[1]= g.nocturnality>0.55? (1-light) : light;
   inp[2]=comfort; inp[3]=hunger; inp[4]=o.energy;
-  for(let r=0;r<RAY_COUNT;r++) inp[5+r] = o.vision[r]? 1-o.vision[r].d/Math.min(165+g.sense*330,340) : 0;
+  for(let r=0;r<RAY_COUNT;r++) inp[5+r] = o.vision[r]? 1-o.vision[r].d/Math.min(41.25+g.sense*82.5,85) : 0;
   inp[10]=vis.foodSig; inp[11]=vis.threatSig;
   inp[12]=clamp(Math.max(kinNear/4, mateNear/3),0,1);
   inp[13]=lunarStim;
@@ -1390,7 +1393,7 @@ function stepOrganism(o, dt){
   const inWater = heightAt(o.x,o.y) < sim.seaLevel;
   let wantX = Math.cos(o.angle), wantY = Math.sin(o.angle);
   o.angle += out[0] * 2.4 * dt * (0.6+g.speed);
-  let thrust = Math.max(0, out[1]) * (62 + g.speed*150); // DIST_K-scaled locomotion
+  let thrust = Math.max(0, out[1]) * (15.5 + g.speed*37.5); // DIST_K-scaled locomotion, 1/4 speed
   if(out[5] > 0.55) thrust *= 0.15;                       // resting
   if(g.nocturnality>0.55 && light>0.75) thrust *= 0.4;    // nocturnals sluggish at noon
   if(lunarStim>0.4) thrust *= 1.25;                       // full-moon restlessness
@@ -1401,8 +1404,8 @@ function stepOrganism(o, dt){
   if(!anchor && o.bond!=null){ const bp = orgById.get(o.bond); anchor = (bp && bp.alive)? bp : null; }
   if(anchor && g.sociality>0.3){
     const dx = dxWrap(anchor.x,o.x), dy = anchor.y-o.y, d = Math.hypot(dx,dy);
-    if(d>105){ o.angle = lerpAngle(o.angle, Math.atan2(dy,dx), 0.12*g.sociality); thrust *= 1.15; }
-    else if(d<38){ thrust *= 0.3; }
+    if(d>26.25){ o.angle = lerpAngle(o.angle, Math.atan2(dy,dx), 0.12*g.sociality); thrust *= 1.15; }
+    else if(d<9.5){ thrust *= 0.3; }
   }
 
   // --- pack / herd / flock / school steering (boids) ---
@@ -1455,7 +1458,7 @@ function stepOrganism(o, dt){
     if(isFruitEater(sp)){
       for(const n of _near){
         if(n._canopy && n.fruit>0 && LAYER_COMPAT[o.layerCode][n.layerCode]===1){
-          let dx=n.x-o.x; if(dx>1300)dx-=2600; else if(dx<-1300)dx+=2600;
+          let dx=n.x-o.x; if(dx>325)dx-=650; else if(dx<-325)dx+=650;
           const dy=n.y-o.y, score=(dx*dx+dy*dy)/(1+n.fruit*0.4); // prefer heavy crops
           if(score<bd2){ bd2=score; bd=Math.sqrt(dx*dx+dy*dy); best=n; bestKind="fruit"; }
         }
@@ -1463,7 +1466,7 @@ function stepOrganism(o, dt){
       if(!best){
         for(const n of _near){
           if(n._fungal && n.shrooms>0 && LAYER_COMPAT[o.layerCode][n.layerCode]===1){
-            let dx=n.x-o.x; if(dx>1300)dx-=2600; else if(dx<-1300)dx+=2600;
+            let dx=n.x-o.x; if(dx>325)dx-=650; else if(dx<-325)dx+=650;
             const dy=n.y-o.y, d2=dx*dx+dy*dy;
             if(d2<bd2){ bd2=d2; bd=Math.sqrt(d2); best=n; bestKind="mushroom"; }
           }
@@ -1475,7 +1478,7 @@ function stepOrganism(o, dt){
         if(relation(o,n)!=="food") continue;
         if(n._canopy && n.fruit===0 && isFruitEater(sp)) continue; // bare trees aren't food — forage at their base instead
         if(n._fungal && n.shrooms===0 && isFruitEater(sp)) continue;
-        let dx=n.x-o.x; if(dx>1300)dx-=2600; else if(dx<-1300)dx+=2600;
+        let dx=n.x-o.x; if(dx>325)dx-=650; else if(dx<-325)dx+=650;
         const dy=n.y-o.y, d2=dx*dx+dy*dy;
         if(d2<bd2){ bd2=d2; bd=Math.sqrt(d2); best=n; bestKind = sp.diet==="pred"||sp.diet==="para"? "prey" : "food"; }
       }
@@ -1486,12 +1489,12 @@ function stepOrganism(o, dt){
       o.angle = lerpAngle(o.angle, Math.atan2(dy,dx), 0.22);
       thrust *= 1.2;
       o.activity = bestKind==="fruit"? `Harvesting fruit — ${best.species.name}` : bestKind==="mushroom"? `Foraging mushrooms — ${best.species.name}` : sp.diet==="pred"? (flock && flock.packNeighbours>=1? `Pack-hunting ${best.species.name}` : `Hunting ${best.species.name}`) : "Feeding";
-      const reach = 30 + g.size*28 + best.genome.size*26;
+      const reach = 7.5 + g.size*7 + best.genome.size*6.5;
       if(bd < reach && o.feedCooldown<=0){
         if(bestKind==="fruit"){
           // contest: a rival already harvesting this tree fights for the crop
           let rival=null;
-          for(const r of _near){ if(r!==o && r.alive && r.targetId===best.id && r.targetKind==="fruit" && Math.hypot(dxWrap(r.x,o.x), r.y-o.y)<96){ rival=r; break; } }
+          for(const r of _near){ if(r!==o && r.alive && r.targetId===best.id && r.targetKind==="fruit" && Math.hypot(dxWrap(r.x,o.x), r.y-o.y)<24){ rival=r; break; } }
           if(rival && o.fightCooldown<=0){
             o.fightCooldown = rr(5,11);
             const winner = resolveContest(o, rival);
@@ -1534,16 +1537,16 @@ function stepOrganism(o, dt){
       // no food in sight: return to the remembered tree and forage in a
       // widening circle around its base, where mushrooms fruit
       const mdx = dxWrap(o.memoryTreeX, o.x), mdy = o.memoryTreeY - o.y, md = Math.hypot(mdx, mdy);
-      if(md > 142){
+      if(md > 35.5){
         o.angle = lerpAngle(o.angle, Math.atan2(mdy, mdx), 0.14);
         thrust *= 1.1; o.activity = "Returning to a remembered fruit tree";
       } else {
         o.forageAngle += dt*0.55;
-        const fx = o.memoryTreeX + Math.cos(o.forageAngle)*98, fy = o.memoryTreeY + Math.sin(o.forageAngle)*98;
+        const fx = o.memoryTreeX + Math.cos(o.forageAngle)*24.5, fy = o.memoryTreeY + Math.sin(o.forageAngle)*24.5;
         o.angle = lerpAngle(o.angle, Math.atan2(fy-o.y, dxWrap(fx, o.x)), 0.16);
         thrust *= 0.75; o.activity = "Foraging around a tree for mushrooms";
         // opportunistic nibble: mushrooms at the tree base without a mat target this tick
-        for(const n of _near){ if(isFungalMat(n) && n.shrooms>0 && Math.hypot(dxWrap(n.x,o.x), n.y-o.y)<55){ n.shrooms--; sim.shroomsForaged++; o.shroomsEaten++; o.energy=clamp(o.energy+0.20,0,1.3); o.meals++; o.lastReward=0.9; break; } }
+        for(const n of _near){ if(isFungalMat(n) && n.shrooms>0 && Math.hypot(dxWrap(n.x,o.x), n.y-o.y)<13.75){ n.shrooms--; sim.shroomsForaged++; o.shroomsEaten++; o.energy=clamp(o.energy+0.20,0,1.3); o.meals++; o.lastReward=0.9; break; } }
       }
     }
   }
@@ -1553,7 +1556,7 @@ function stepOrganism(o, dt){
   if(sp.diet==="para" && o.host!=null){
     const host = orgById.get(o.host);
     if(host && host.alive){
-      o.x = host.x + Math.cos(o.wobble)*20; o.y = host.y + Math.sin(o.wobble)*20;
+      o.x = host.x + Math.cos(o.wobble)*5; o.y = host.y + Math.sin(o.wobble)*5;
       const drain = dt*0.02;
       host.energy -= drain; o.energy = clamp(o.energy + drain*1.4, 0, 1.2);
       o.lastReward = 0.6;
@@ -1578,7 +1581,7 @@ function stepOrganism(o, dt){
     for(const n of _near){
       if(n.species.diet==="photo"||n===o || !n.alive) continue;
       const d = Math.hypot(dxWrap(n.x,o.x), n.y-o.y);
-      if(d >= 44 + g.size*26) continue;
+      if(d >= 11 + g.size*6.5) continue;
       const sameSpecies = n.species===sp;
       const bothPred = sp.diet==="pred" && n.species.diet==="pred";
       const rivalPack = sameSpecies && o.packId && n.packId && o.packId!==n.packId;
@@ -1603,7 +1606,7 @@ function stepOrganism(o, dt){
     for(const n of _near){
       if(n.species.diet!=="pred" || !n.alive) continue;
       const d = Math.hypot(dxWrap(n.x,o.x), n.y-o.y);
-      if(d<128){
+      if(d<32){
         o.fightCooldown = rr(7,14);
         n.energy -= 0.05 + flock.neighbours*0.012;
         n.lastReward = -0.6;
@@ -1617,7 +1620,7 @@ function stepOrganism(o, dt){
   }
   // symbiont fusion: lichenbacks slowly merge with fungal mats they rest on
   if(sp.symbiotic && rnd()<dt*0.006){
-    for(const n of _near){ if((n.species.sub==="Fungal mats"||n.species.layer==="subsurface") && Math.hypot(dxWrap(n.x,o.x),n.y-o.y)<42){
+    for(const n of _near){ if((n.species.sub==="Fungal mats"||n.species.layer==="subsurface") && Math.hypot(dxWrap(n.x,o.x),n.y-o.y)<10.5){
       if(rnd()<0.25){ const loc=hgtTransfer(o.genome,n.genome); if(loc&&rnd()<0.1) logEvent("hgt", `Horizontal gene transfer: <b>${sp.name}</b> gained a ${loc} locus from ${n.species.name}.`); }
       tryFuse(o,n); break; } }
   }
@@ -1627,13 +1630,13 @@ function stepOrganism(o, dt){
     for(const n of _near){
       if(n.species.cat!==cat || n.age<20 || n.energy<0.45 || n.mateCooldown>0 || !n.fertile || !layerCompatible(o,n)) continue;
       const d = Math.hypot(dxWrap(n.x,o.x), n.y-o.y);
-      if(d<46){
+      if(d<11.5){
         if(n.species===sp || genomeDistance(o.genome,n.genome)<0.34){
           const child = reproduce(o,n);
           if(child) o.lastReward = 0.9;
         }
         break;
-      } else if(d<250 && n.species===sp){
+      } else if(d<62.5 && n.species===sp){
         o.angle = lerpAngle(o.angle, Math.atan2(n.y-o.y, dxWrap(n.x,o.x)), 0.1);
       }
     }
@@ -1644,7 +1647,7 @@ function stepOrganism(o, dt){
     if(o.seeds[i].timer<=0){
       const sd = o.seeds.splice(i,1)[0];
       if(mediumOK(sd.sp.cat, o.x, o.y, sd.sp.layer) && organisms.length<POP_CAP){
-        const baby = makeOrganism(sd.sp, mutate(cloneGenome(sd.sp.founder), 0.8), null, o.x+rr(-20,20), o.y+rr(-20,20), null);
+        const baby = makeOrganism(sd.sp, mutate(cloneGenome(sd.sp.founder), 0.8), null, o.x+rr(-5,5), o.y+rr(-5,5), null);
         baby.energy = 0.3;
       }
     }
@@ -1652,12 +1655,12 @@ function stepOrganism(o, dt){
 
   // --- vertical life: diel migration, thermals, depth keeping ---
   const surfLight = lightAt(o.x);
-  if(o.layer==="deep") o.zTarget = surfLight<0.35? -26 : -48;          // rise to feed at night
-  else if(o.layer==="trench") o.zTarget = surfLight<0.3? -64 : -86;
-  else if(o.layer==="sky") o.zTarget = (sp.altTarget ?? 48) + Math.sin(sim.t*0.23+o.wobble)*10 + (surfLight>0.6? 12 : -8);
-  else if(o.layer==="cave") o.zTarget = -30 + Math.sin(o.wobble)*7;
-  else if(o.layer==="subsurface") o.zTarget = -14 + Math.sin(o.wobble*1.7)*5;
-  else if(cat==="fauna_aerial") o.zTarget = 14 + Math.sin(sim.t*0.8+o.wobble)*5;
+  if(o.layer==="deep") o.zTarget = surfLight<0.35? -6.5 : -12;          // rise to feed at night
+  else if(o.layer==="trench") o.zTarget = surfLight<0.3? -16 : -21.5;
+  else if(o.layer==="sky") o.zTarget = (sp.altTarget ?? 12) + Math.sin(sim.t*0.23+o.wobble)*2.5 + (surfLight>0.6? 3 : -2);
+  else if(o.layer==="cave") o.zTarget = -7.5 + Math.sin(o.wobble)*1.75;
+  else if(o.layer==="subsurface") o.zTarget = -3.5 + Math.sin(o.wobble*1.7)*1.25;
+  else if(cat==="fauna_aerial") o.zTarget = 3.5 + Math.sin(sim.t*0.8+o.wobble)*1.25;
   o.z += (o.zTarget - o.z) * Math.min(1, dt*0.10);
   // social learning: pack-mates copy tools and language (culture spreads
   // by contact, gated by the learning/language loci)
@@ -1673,12 +1676,12 @@ function stepOrganism(o, dt){
   let windX = 0, windY = 0;
   if(o.layer==="sky"){ // stratospheric winds by latitude band + season
     const lat = o.y/WORLD_H;
-    windX = Math.sin(lat*Math.PI*3 + sim.orbitPhase*Math.PI*2)*dt*22;
-    windY = Math.cos(lat*Math.PI*2)*dt*6;
+    windX = Math.sin(lat*Math.PI*3 + sim.orbitPhase*Math.PI*2)*dt*5.5;
+    windY = Math.cos(lat*Math.PI*2)*dt*1.5;
   }
   let nx = wrapX(o.x + Math.cos(o.angle)*spd + windX);
   let ny = o.y + Math.sin(o.angle)*spd + windY;
-  ny = clamp(ny, 20, WORLD_H-20);
+  ny = clamp(ny, 5, WORLD_H-5);
   const hThere = heightAt(nx,ny);
   if(o.layer==="deep" || o.layer==="trench"){
     if(hThere >= sim.seaLevel - (o.layer==="trench"?0.18:0.08)){ o.angle += Math.PI*0.9; nx=o.x; ny=o.y; }
@@ -1700,7 +1703,7 @@ function stepOrganism(o, dt){
   o.wobble += dt*3;
 
   // metabolism & climate stress
-  const met = 0.0045 + g.metabolism*0.010 + thrust*0.00004 + g.cognition*0.0022; // brains are expensive
+  const met = 0.0045 + g.metabolism*0.010 + thrust*0.00016 + g.cognition*0.0022; // thrust is 1/4, coefficient x4: same metabolic cost; brains are expensive
   o.energy -= met*dt*(medium==="air"?1.25:1);
   if(comfort<0.35) o.energy -= dt*0.012*(0.35-comfort)*3;
   if(medium==="water" && o.layer==="surface" && heightAt(o.x,o.y)>=sim.seaLevel) o.energy -= dt*0.03;
@@ -1742,10 +1745,10 @@ function stepSim(dt){
     // per-frame cost. Whatever the camera is centred on always ticks fully.
     let interval = 1;
     const cdx = dxWrap(o.x, cam.x), cdy = o.y - cam.y, cd2 = cdx*cdx + cdy*cdy;
-    if(cd2 > 422500) interval = 6;            // >650 units from the view centre (1/10 planet)
-    else if(cd2 > 115600) interval = 3;       // >340 units
-    else if(cd2 > 32400) interval = 2;        // >180 units
-    if(simBoost>1 && cd2 > 32400) interval *= simBoost;
+    if(cd2 > 26406.25) interval = 6;          // >162.5 units from the view centre (1/4 planet)
+    else if(cd2 > 7225) interval = 3;         // >85 units
+    else if(cd2 > 2025) interval = 2;         // >45 units
+    if(simBoost>1 && cd2 > 2025) interval *= simBoost;
     if(interval>1 && ((simStepNo + o.id) % interval)!==0) continue;
     stepOrganism(o, dt*interval);
   }
@@ -1756,7 +1759,7 @@ function stepSim(dt){
     if(rec.extinct) continue;
     const alive = spCounts.get(rec)||0;
     rec.current = alive; rec.peak = Math.max(rec.peak, alive);
-    if(alive===0 && sim.t-rec.born>20){ rec.extinct=true; if(activePlanet) activePlanet.fossils.unshift({ageMa:0,epoch:epochName(sim.epochIndex),name:rec.name,cat:rec.cat,layer:rec.layer,count:rec.peak,cause:"extinction",x:rr(0,WORLD_W),y:rr(140,WORLD_H-140),size:rec.founder.size,cognition:rec.founder.cognition||0,geoYears:sim.geoYears}); logEvent("extinction", `Species <b>${rec.name}</b> has gone extinct on ${activePlanet?activePlanet.name:"this world"} — its fossils remain.`); }
+    if(alive===0 && sim.t-rec.born>20){ rec.extinct=true; if(activePlanet) activePlanet.fossils.unshift({ageMa:0,epoch:epochName(sim.epochIndex),name:rec.name,cat:rec.cat,layer:rec.layer,count:rec.peak,cause:"extinction",x:rr(0,WORLD_W),y:rr(35,WORLD_H-35),size:rec.founder.size,cognition:rec.founder.cognition||0,geoYears:sim.geoYears}); logEvent("extinction", `Species <b>${rec.name}</b> has gone extinct on ${activePlanet?activePlanet.name:"this world"} — its fossils remain.`); }
   }
   // population history sampling
   popTimer += dt;
@@ -1875,66 +1878,67 @@ function makePlanet(def){
   return pl;
 }
 function initPlanets(){
-  // Six circumbinary planets at 1/10 the m/1/b radius, seventeen moons.
-  // Orbit radii are compressed with the planets so the whole system —
-  // binary, planets, moons, travellers — fits one system view.
+  // Six circumbinary planets at 1/4 their former radius, seventeen moons,
+  // in a system 1/8 its former size: orbit radii and star separations /8,
+  // planet radii and moon orbits/sizes /4 (moon orbits at /8 would sit
+  // inside their planets), so the whole system fits one system view.
   const home = makePlanet({
-    id:"verdance", name:"Verdance", orbitR:2600, radius:100, tilt:0.41,
+    id:"verdance", name:"Verdance", orbitR:325, radius:25, tilt:0.41,
     dayLen:DAY_LEN, yearLen:YEAR_LEN, seaBase:0.52, tempOffset:0, seed:3.1,
     chem:{oxygen:0.28, acidity:0.45, salinity:0.50, radiation:0.30, nutrients:0.72},
     moons:MOONS, landPow:1.35, landBias:0,
-    blurb:"Temperate ocean-and-continent world. The original biosphere, now 1/10 the size.",
+    blurb:"Temperate ocean-and-continent world. The original biosphere, now 1/4 the size in a system 1/8 the size.",
   });
   home.height=height; home.moist=moist; home.cave=caveField; home.plate=plateId; home.myco=mycoField;
   home.texW=1024; home.texH=512; home.visited=true;
   home.sunPhase=sim.sunPhase; home.orbitPhase=sim.orbitPhase;
   genGeoFields(home.height, home.moist, home.cave, home.plate, home.myco, 3.1);
   const cinder = makePlanet({
-    id:"cinder", name:"Cinder", orbitR:1750, radius:72, tilt:0.12,
+    id:"cinder", name:"Cinder", orbitR:218.75, radius:18, tilt:0.12,
     dayLen:62, yearLen:595, seaBase:0.40, tempOffset:25, seed:17.7,
     chem:{oxygen:0.09, acidity:0.72, salinity:0.82, radiation:0.82, nutrients:0.36},
-    moons:[{name:"Ash",   period:DAY_LEN*3.1, size:9,  dist:132, mass:0.5,  hue:20,  angle:1.2, incl:0.18},
-           {name:"Ember", period:DAY_LEN*7.4, size:6,  dist:196, mass:0.3,  hue:35,  angle:4.4, incl:-0.42}],
+    moons:[{name:"Ash",   period:DAY_LEN*3.1, size:2.25,  dist:33, mass:0.5,  hue:20,  angle:1.2, incl:0.18},
+           {name:"Ember", period:DAY_LEN*7.4, size:1.5,  dist:49, mass:0.3,  hue:35,  angle:4.4, incl:-0.42}],
     landPow:1.15, landBias:0.10,
     blurb:"Hot, dry, irradiated inner world, close to the binary. Thin seas, acid chemistry, cave refuges.",
   });
   const thalassa = makePlanet({
-    id:"thalassa", name:"Thalassa", orbitR:3600, radius:112, tilt:0.30,
+    id:"thalassa", name:"Thalassa", orbitR:450, radius:28, tilt:0.30,
     dayLen:112, yearLen:1760, seaBase:0.66, tempOffset:4, seed:29.3,
     chem:{oxygen:0.23, acidity:0.34, salinity:0.66, radiation:0.24, nutrients:0.88},
-    moons:[{name:"Pelagia",  period:DAY_LEN*2.2, size:17, dist:196, mass:1.1,  hue:200, angle:4.0, incl:0.14},
-           {name:"Brine",    period:DAY_LEN*6.4, size:8,  dist:268, mass:0.4,  hue:160, angle:0.4, incl:-0.30},
-           {name:"Sargasso", period:DAY_LEN*13.0,size:6,  dist:352, mass:0.25, hue:95,  angle:2.6, incl:0.48}],
+    moons:[{name:"Pelagia",  period:DAY_LEN*2.2, size:4.25, dist:49, mass:1.1,  hue:200, angle:4.0, incl:0.14},
+           {name:"Brine",    period:DAY_LEN*6.4, size:2,  dist:67, mass:0.4,  hue:160, angle:0.4, incl:-0.30},
+           {name:"Sargasso", period:DAY_LEN*13.0,size:1.5,  dist:88, mass:0.25, hue:95,  angle:2.6, incl:0.48}],
     landPow:1.55, landBias:-0.06,
     blurb:"Ocean world. Archipelagos, vast deep trenches, rich sky plankton — a favourite void-migrant landfall.",
   });
   const verdigris = makePlanet({
-    id:"verdigris", name:"Verdigris", orbitR:4800, radius:88, tilt:0.24,
+    id:"verdigris", name:"Verdigris", orbitR:600, radius:22, tilt:0.24,
     dayLen:84, yearLen:2700, seaBase:0.46, tempOffset:8, seed:61.9,
     chem:{oxygen:0.34, acidity:0.55, salinity:0.38, radiation:0.38, nutrients:0.92},
-    moons:[{name:"Loam",      period:DAY_LEN*4.1, size:11, dist:164, mass:0.7, hue:110, angle:1.8, incl:0.26},
-           {name:"Sporefall", period:DAY_LEN*9.2, size:7,  dist:244, mass:0.35,hue:280, angle:5.6, incl:-0.52}],
+    moons:[{name:"Loam",      period:DAY_LEN*4.1, size:2.75, dist:41, mass:0.7, hue:110, angle:1.8, incl:0.26},
+           {name:"Sporefall", period:DAY_LEN*9.2, size:1.75,  dist:61, mass:0.35,hue:280, angle:5.6, incl:-0.52}],
     landPow:1.25, landBias:0.02,
     blurb:"Swamp-jungle world, oxygen-rich and fungal. Balloon Shepherds ride its spore winds between planets.",
   });
   const brumal = makePlanet({
-    id:"brumal", name:"Brumal", orbitR:6300, radius:86, tilt:0.52,
+    id:"brumal", name:"Brumal", orbitR:787.5, radius:21.5, tilt:0.52,
     dayLen:141, yearLen:4060, seaBase:0.48, tempOffset:-27, seed:43.9,
     chem:{oxygen:0.18, acidity:0.30, salinity:0.42, radiation:0.52, nutrients:0.46},
-    moons:[{name:"Pale Sister", period:DAY_LEN*4.8,  size:12, dist:172, mass:0.7,  hue:220, angle:2.2, incl:0.20},
-           {name:"Rime",        period:DAY_LEN*8.6,  size:8,  dist:238, mass:0.4,  hue:195, angle:0.9, incl:-0.36},
-           {name:"Hush",        period:-DAY_LEN*15.0,size:6,  dist:318, mass:0.22, hue:250, angle:3.7, incl:0.62, retro:true}],
+    moons:[{name:"Pale Sister", period:DAY_LEN*4.8,  size:3, dist:43, mass:0.7,  hue:220, angle:2.2, incl:0.20},
+           {name:"Rime",        period:DAY_LEN*8.6,  size:2,  dist:59.5, mass:0.4,  hue:195, angle:0.9, incl:-0.36},
+           {name:"Hush",        period:-DAY_LEN*15.0,size:1.5,  dist:79.5, mass:0.22, hue:250, angle:3.7, incl:0.62, retro:true}],
     landPow:1.3, landBias:0.03,
     blurb:"Frozen outer world. Life hides in caves, subsurface seas and the deep. Hush orbits backwards — a captured moon.",
   });
   const nocturne = makePlanet({
-    id:"nocturne", name:"Nocturne", orbitR:8100, radius:94, tilt:0.66,
+    id:"nocturne", name:"Nocturne", orbitR:1012.5, radius:23.5, tilt:0.66,
     dayLen:168, yearLen:5910, seaBase:0.58, tempOffset:-18, seed:77.3,
     chem:{oxygen:0.16, acidity:0.38, salinity:0.55, radiation:0.65, nutrients:0.58},
-    moons:[{name:"Widow",     period:DAY_LEN*3.6,  size:10, dist:168, mass:0.55, hue:270, angle:0.3, incl:0.30},
-           {name:"Moth",      period:DAY_LEN*6.1,  size:7,  dist:226, mass:0.3,  hue:45,  angle:2.4, incl:-0.24},
-           {name:"Sepulchre", period:DAY_LEN*10.4, size:9,  dist:292, mass:0.42, hue:210, angle:4.9, incl:0.44},
-           {name:"Pilgrim",   period:-DAY_LEN*19.0,size:6,  dist:378, mass:0.2,  hue:150, angle:1.5, incl:0.78, retro:true}],
+    moons:[{name:"Widow",     period:DAY_LEN*3.6,  size:2.5, dist:42, mass:0.55, hue:270, angle:0.3, incl:0.30},
+           {name:"Moth",      period:DAY_LEN*6.1,  size:1.75,  dist:56.5, mass:0.3,  hue:45,  angle:2.4, incl:-0.24},
+           {name:"Sepulchre", period:DAY_LEN*10.4, size:2.25,  dist:73, mass:0.42, hue:210, angle:4.9, incl:0.44},
+           {name:"Pilgrim",   period:-DAY_LEN*19.0,size:1.5,  dist:94.5, mass:0.2,  hue:150, angle:1.5, incl:0.78, retro:true}],
     landPow:1.42, landBias:-0.02,
     blurb:"Dark, tilted world at the edge of the binary's light, nearer Rubeus than the suns. Four moons, two of them captured.",
   });
@@ -1997,7 +2001,7 @@ function seedCohorts(pl){
     cohorts.set(rec.id,{rec,count,genome:cloneGenome(g0)});
     total+=count;
   }
-  const target=2600; // cohort biosphere size on a 1/10 planet
+  const target=2600; // cohort biosphere size, unchanged at 1/4 planet scale
   if(total>0) for(const c of cohorts.values()) c.count*=target/total;
   pl.cohorts=cohorts;
   pl.species=[...speciesRegistry.values()];
@@ -2201,7 +2205,7 @@ function pickMigrationTarget(from, rec, genome){
     const fp=planetWorldPos(from), tp=planetWorldPos(pl);
     const dist=Math.hypot(tp[0]-fp[0],tp[1]-fp[1],tp[2]-fp[2]);
     const def={cat:rec.cat,diet:rec.diet,layer:rec.layer};
-    const score=compatScore(pl,def,genome)/(1+dist/2600) * rr(0.75,1.3);
+    const score=compatScore(pl,def,genome)/(1+dist/325) * rr(0.75,1.3);
     if(score>bestScore){ bestScore=score; best=pl; }
   }
   return best;
@@ -2213,7 +2217,7 @@ function snapshotOrg(o){
 function makeTraveller(from, to, rec, members, riders, seeds){
   const fp=planetWorldPos(from), tp=planetWorldPos(to);
   const dist=Math.hypot(tp[0]-fp[0],tp[1]-fp[1],tp[2]-fp[2]);
-  const speed=82+(members[0].genome.speed||0.7)*58;
+  const speed=10.25+(members[0].genome.speed||0.7)*7.25; // 1/8 system: flight speed /8, duration preserved
   const tr={ id:_travSeq++, kind:"planet", from, to, rec, speciesName:rec.name, hue:rec.hue,
     members, riders:riders||[], seeds:seeds||[], t:0, dur:Math.max(6,dist/speed),
     progress:0, pos:fp.slice(), hazard:0, skimmed:false, energy:members[0].energy };
@@ -2241,7 +2245,7 @@ function launchFlockFromActive(leader, forcedTo){
     if(riders.length>=3) break;
     if(!o.alive || flock.includes(o)) continue;
     if(!(o.species.parasite || o.species.symbiotic)) continue;
-    if(Math.hypot(dxWrap(o.x,leader.x),o.y-leader.y)<220) riders.push(o);
+    if(Math.hypot(dxWrap(o.x,leader.x),o.y-leader.y)<55) riders.push(o);
   }
   // gut seeds + fungal spores on feathers
   const seedRecs=[];
@@ -2369,8 +2373,8 @@ function travellerTick(dt){
       for(const st of STARS){
         const sp=starPos(st);
         const d=Math.hypot(tr.pos[0]-sp[0],tr.pos[1]-sp[1],tr.pos[2]-sp[2]);
-        if(d<900) tr.hazard+=dt*(900-d)/900*0.011*(1+sim.flarePulse*1.6);
-        if(d<680 && !tr.skimmed && u>0.15 && u<0.85){
+        if(d<112.5) tr.hazard+=dt*(112.5-d)/112.5*0.011*(1+sim.flarePulse*1.6);
+        if(d<85 && !tr.skimmed && u>0.15 && u<0.85){
           tr.skimmed=true; tr.energy=clamp(tr.energy+0.18,0,1.1);
           logEvent("migration", `The <b>${tr.speciesName}</b> flock skimmed the corona of <b>${st.id} · ${st.name}</b>, feeding on plasma blooms and magnetotail krill on the way to ${tr.to.name}.`);
         }
@@ -2411,7 +2415,7 @@ function launchStarMigration(fromStar, toStar, startProgress){
   const fp=starPos(fromStar), tp=starPos(toStar);
   const dist=Math.hypot(tp[0]-fp[0],tp[1]-fp[1],tp[2]-fp[2]);
   const tr={ id:_travSeq++, kind:"star", fromStar, toStar, speciesName:"Corona Ray", hue:38,
-    members:[], riders:[], seeds:[], count:n, t:0, dur:Math.max(8,dist/150),
+    members:[], riders:[], seeds:[], count:n, t:0, dur:Math.max(8,dist/18.75), // corona-ray speed /8 with the system
     progress:0, pos:fp.slice(), hazard:0, energy:0.9 };
   if(startProgress){ tr.t=tr.dur*startProgress; tr.progress=startProgress; }
   travellers.push(tr);
@@ -2577,7 +2581,7 @@ function seedFossilRecord(pl){
       name:alienName()+" "+(def.sub.split(" ")[0].toLowerCase()), cat:def.cat,
       layer:def.layer||(def.cat==="fauna_aerial"?"sky":"surface"),
       count:ri(40,2400), cause:pick(["buried in ash","anoxic seabed","floodplain burial","cave deposit","ice entombment","amber-like resin"]),
-      x:rr(0,WORLD_W), y:rr(140,WORLD_H-140), size:rr(0.15,0.9), cognition:def.diet==="photo"?0:rr(0.05,0.6),
+      x:rr(0,WORLD_W), y:rr(35,WORLD_H-35), size:rr(0.15,0.9), cognition:def.diet==="photo"?0:rr(0.05,0.6),
     });
   }
   pl.fossils.sort((a,b)=>a.ageMa-b.ageMa);
@@ -2589,7 +2593,7 @@ function fossiliseCurrent(cause){
   for(const [rec,count] of recs){
     activePlanet.fossils.unshift({
       ageMa:0, epoch:epochName(sim.epochIndex), name:rec.name, cat:rec.cat, layer:rec.layer,
-      count, cause:cause||"sediment burial", x:rr(0,WORLD_W), y:rr(140,WORLD_H-140),
+      count, cause:cause||"sediment burial", x:rr(0,WORLD_W), y:rr(35,WORLD_H-35),
       size:rec.founder.size, cognition:rec.founder.cognition||0, geoYears:sim.geoYears,
     });
   }
@@ -2601,7 +2605,7 @@ function digFossil(){
   if(!pl.fossils.length){ showToast("No fossil strata yet — let deep time accumulate."); return null; }
   let best=null, bd=1e18;
   for(const f of pl.fossils){
-    const d=Math.hypot(dxWrap(f.x,cam.x),f.y-cam.y)-f.ageMa*210; // favour old, nearby strata
+    const d=Math.hypot(dxWrap(f.x,cam.x),f.y-cam.y)-f.ageMa*52.5; // favour old, nearby strata
     if(d<bd){ bd=d; best=f; }
   }
   sim.fossilsDug++;
@@ -2700,7 +2704,7 @@ function massExtinction(kind){
   }
   sim.massExtinctions++;
   // crater / volcanic province reshapes terrain
-  const cx=rr(0,WORLD_W), cy=rr(WORLD_H*0.2,WORLD_H*0.8), rad=rr(210,440);
+  const cx=rr(0,WORLD_W), cy=rr(WORLD_H*0.2,WORLD_H*0.8), rad=rr(52.5,110);
   for(let gy=0; gy<GH; gy+=2) for(let gx=0; gx<GW; gx+=2){
     const d=Math.hypot(dxWrap(gx*CELL,cx),gy*CELL-cy);
     if(d<rad){
@@ -2812,7 +2816,7 @@ function cultureTick(dt){
     const rec=grp.species;
     if(!rec.culture || rec.culture.tech<4 || grp.n<5) continue;
     if(rec.layer!=="surface" && rec.layer!=="cave") continue;
-    const near=settlements.some(st=>Math.hypot(dxWrap(st.x,grp.x),st.y-grp.y)<440);
+    const near=settlements.some(st=>Math.hypot(dxWrap(st.x,grp.x),st.y-grp.y)<110);
     if(near || rnd()>0.38) continue;
     const st={ id:_settlementSeq++, name:alienName()+" "+pick(["Hold","Hearth","Reach","Burrow","Terrace","Gate"]),
       species:rec, packId:grp.members[0].packId, x:grp.x, y:grp.y, pop:grp.n*3, tech:rec.culture.tech,
@@ -2837,7 +2841,7 @@ function cultureTick(dt){
     if(st.tech>=5 && rnd()<0.35 && organisms.length<POP_CAP){
       const cropRec=[...speciesRegistry.values()].find(r=>!r.extinct&&r.diet==="photo"&&(r.sub==="Canopy trees"||r.sub==="Shrub & fern")&&r.layer==="surface");
       if(cropRec){
-        const a=rr(0,Math.PI*2), d=rr(60,175), nx=wrapX(st.x+Math.cos(a)*d), ny=clamp(st.y+Math.sin(a)*d,20,WORLD_H-20);
+        const a=rr(0,Math.PI*2), d=rr(15,43.75), nx=wrapX(st.x+Math.cos(a)*d), ny=clamp(st.y+Math.sin(a)*d,5,WORLD_H-5);
         if(mediumOK(cropRec.cat,nx,ny,"surface")){
           const g=mutate(cloneGenome(cropRec.founder),0.5);
           if(g.dna){ g.dna.a[8]=clamp(g.dna.a[8]+0.18,0,1); g.dna.a[0]=clamp(g.dna.a[0]+0.10,0,1); expressGenome(g); }
@@ -2847,7 +2851,7 @@ function cultureTick(dt){
     }
     // harvesting pressure on nearby wild plants
     if(rnd()<0.5){
-      neighbours({x:st.x,y:st.y},210,_near);
+      neighbours({x:st.x,y:st.y},52.5,_near);
       for(const n of _near) if(n.species.diet==="photo" && rnd()<0.10) n.energy-=0.05;
     }
     if(st.pop<6 || st.health<=0.06){
@@ -2861,7 +2865,7 @@ function cultureTick(dt){
   // wars between neighbouring settlements
   for(let i=0;i<settlements.length;i++) for(let j=i+1;j<settlements.length;j++){
     const a=settlements[i], b=settlements[j];
-    if(Math.hypot(dxWrap(a.x,b.x),a.y-b.y)<550 && rnd()<0.06){
+    if(Math.hypot(dxWrap(a.x,b.x),a.y-b.y)<137.5 && rnd()<0.06){
       const aPow=a.pop*(0.5+a.tech*0.22), bPow=b.pop*(0.5+b.tech*0.22);
       const loser=aPow>bPow?b:a, winner=loser===a?b:a;
       loser.pop*=0.82; winner.pop*=0.94; sim.cultureWars++;
@@ -2950,7 +2954,7 @@ function buildTerrain(){
 }
 
 // ---------- camera ----------
-const cam = { x: WORLD_W*0.30, y: WORLD_H/2, zoom: 0.3, targetZoom: 0.3 };
+const cam = { x: WORLD_W*0.30, y: WORLD_H/2, zoom: 1.2, targetZoom: 1.2 }; // zoom x4: world is 1/4
 let followMode = false;
 function fitZoom(){ return Math.min(VW/WORLD_W, VH/WORLD_H); }
 function zoomToFit(v){ cam.zoom = cam.targetZoom = v; }
@@ -2962,7 +2966,7 @@ function screenToWorld(sx, sy){
 function drawOrganism(o, s){
   const g = o.genome, sp = o.species;
   const hue = (g.hue + sim.hueDrift)%360;
-  const R = (4.0 + g.size*8.8) * (sp.diet==="photo"? 1.25 : 1);
+  const R = (1.0 + g.size*2.2) * (sp.diet==="photo"? 1.25 : 1); // organism size 1/4
   ctx.save();
   ctx.translate(o.x, o.y);
   const pulse = 1 + Math.sin(sim.t*2.2 + o.wobble)*0.06;
@@ -2990,9 +2994,9 @@ function drawOrganism(o, s){
     if(o.fruit>0){ // ripe fruit: warm dots in the canopy — visible harvest targets
       for(let i=0;i<o.fruit;i++){
         const fa = i/Math.max(1,o.fruit)*Math.PI*2 + o.wobble;
-        ctx.beginPath(); ctx.arc(Math.cos(fa)*R*0.72, Math.sin(fa)*R*0.72, Math.max(2.2, R*0.16), 0, Math.PI*2);
+        ctx.beginPath(); ctx.arc(Math.cos(fa)*R*0.72, Math.sin(fa)*R*0.72, Math.max(0.55, R*0.16), 0, Math.PI*2);
         ctx.fillStyle = "rgba(255,166,48,0.95)"; ctx.fill();
-        ctx.beginPath(); ctx.arc(Math.cos(fa)*R*0.72, Math.sin(fa)*R*0.72, Math.max(1, R*0.06), 0, Math.PI*2);
+        ctx.beginPath(); ctx.arc(Math.cos(fa)*R*0.72, Math.sin(fa)*R*0.72, Math.max(0.25, R*0.06), 0, Math.PI*2);
         ctx.fillStyle = "rgba(255,240,200,0.95)"; ctx.fill();
       }
     }
@@ -3000,9 +3004,9 @@ function drawOrganism(o, s){
       for(let i=0;i<o.shrooms;i++){
         const sa = i/Math.max(1,o.shrooms)*Math.PI*2 + o.wobble*0.7;
         const sx2 = Math.cos(sa)*R*1.05, sy2 = Math.sin(sa)*R*1.05;
-        ctx.beginPath(); ctx.arc(sx2, sy2, Math.max(2, R*0.20), Math.PI, 0); ctx.closePath();
+        ctx.beginPath(); ctx.arc(sx2, sy2, Math.max(0.5, R*0.20), Math.PI, 0); ctx.closePath();
         ctx.fillStyle = "rgba(245,230,200,0.92)"; ctx.fill();
-        ctx.fillRect(sx2-1, sy2, 2, Math.max(2, R*0.16));
+        ctx.fillRect(sx2-0.25, sy2, 0.5, Math.max(0.5, R*0.16));
       }
     }
   } else {
@@ -3056,7 +3060,7 @@ function drawOrganism(o, s){
   // selection ring
   if(o===selected){
     ctx.save(); ctx.translate(o.x,o.y);
-    ctx.beginPath(); ctx.arc(0,0,(6+g.size*10)*1.9,0,Math.PI*2);
+    ctx.beginPath(); ctx.arc(0,0,(1.5+g.size*2.5)*1.9,0,Math.PI*2);
     ctx.strokeStyle="#fff"; ctx.lineWidth=1.6/s; ctx.setLineDash([6/s,5/s]); ctx.stroke();
     ctx.restore();
   }
@@ -3105,7 +3109,7 @@ function drawPlanetView(){
     ctx.beginPath(); ctx.arc(cx,cy,md,0,Math.PI*2);
     ctx.strokeStyle="rgba(150,200,255,0.13)"; ctx.lineWidth=1; ctx.stroke();
     const mx = cx+Math.cos(m.angle)*md, my = cy+Math.sin(m.angle)*md*0.82;
-    const ms = Math.max(3, m.size * R/110);
+    const ms = Math.max(3, m.size * R/27.5); // moon size /4, disc screen size unchanged
     ctx.beginPath(); ctx.arc(mx,my,ms,0,Math.PI*2);
     ctx.fillStyle=`hsl(${m.hue},45%,72%)`; ctx.fill();
     // moon shadow side away from sun
@@ -3166,11 +3170,11 @@ function drawSurface(){
     grad.addColorStop(0.43,"rgba(3,5,20,0)");
     grad.addColorStop(1.00,"rgba(3,5,20,0)");
     ctx.fillStyle = grad;
-    ctx.fillRect(sx-WORLD_W, -50, WORLD_W*2, WORLD_H+100);
+    ctx.fillRect(sx-WORLD_W, -12.5, WORLD_W*2, WORLD_H+25);
   }
   // organisms (wrapped copies near the seam)
-  const viewL = cam.x - VW/2/cam.zoom - 60, viewR = cam.x + VW/2/cam.zoom + 60;
-  const viewT = cam.y - VH/2/cam.zoom - 60, viewB = cam.y + VH/2/cam.zoom + 60;
+  const viewL = cam.x - VW/2/cam.zoom - 15, viewR = cam.x + VW/2/cam.zoom + 15;
+  const viewT = cam.y - VH/2/cam.zoom - 15, viewB = cam.y + VH/2/cam.zoom + 15;
   for(const o of organisms){
     if(!o.alive) continue;
     for(const ox of [0,-WORLD_W,WORLD_W]){
@@ -3184,7 +3188,7 @@ function drawSurface(){
   }
   if(showRays){
     if(selected && selected.alive && selected.brain) drawVision(selected);
-    else if(cam.zoom>1.6){ let n=0; for(const o of organisms){ if(o.alive&&o.brain&&n<14){ drawVision(o); n++; } } }
+    else if(cam.zoom>6.4){ let n=0; for(const o of organisms){ if(o.alive&&o.brain&&n<14){ drawVision(o); n++; } } }
   }
   ctx.restore();
   // vignette
@@ -3254,7 +3258,7 @@ function vcross(a, b){ return [ a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[
 function vsub(a, b){ return [a[0]-b[0], a[1]-b[1], a[2]-b[2]]; }
 
 // ---------- scene constants ----------
-let PLANET_R = 100, ORBIT_R = 2600, TILT = 0.41; const DISP_MAX = 150; // focus planet 1/10 m/1/b radius; sphere geometry is built at r=1000 and scaled
+let PLANET_R = 25, ORBIT_R = 325, TILT = 0.41; const DISP_MAX = 150; // focus planet 1/4 former radius, orbit 1/8; sphere geometry is built at r=1000 and scaled
 const FOVY = 0.96;
 
 // ---------- fine terrain texture (1024x512) ----------
@@ -3293,7 +3297,7 @@ if(gl){
 }
 
 // ---------- shader programs ----------
-let glOK = false, dispAmp = 15; // organism altitude displacement in scene units (shader uses 150 pre-scale)
+let glOK = false, dispAmp = 3.75; // organism altitude displacement in scene units (shader uses 150 pre-scale)
 const PROG = {};
 function makeProg(vsSrc, fsSrc, attribs, uniforms){
   const compile = (type, src)=>{
@@ -4349,7 +4353,7 @@ function initGL3D(){
     gl.generateMipmap(gl.TEXTURE_2D);
   }
   heightTex = activePlanet? activePlanet.glTex : null;
-  planetBufs = buildSphereGeom(1000, 192, 128); // built at r=1000, scaled to each 1/10 planet in the model matrix
+  planetBufs = buildSphereGeom(1000, 192, 128); // built at r=1000, scaled to each 1/4 planet in the model matrix
   planetLoBufs = buildSphereGeom(1000, 96, 64); // low-poly LOD twin for the other five worlds + range
   sphereBufs = buildSphereGeom(1, 20, 14); // unit sphere, scaled per use (sun, moons, halo, atmosphere)
   const sb = GeomBuilder();
@@ -4359,7 +4363,7 @@ function initGL3D(){
     const pos = [], col = [], size = [];
     for(let i=0;i<850;i++){
       const d = vnorm([hash01(i, 1)*2 - 1, hash01(i, 2)*2 - 1, hash01(i, 3)*2 - 1]);
-      const r = 95000 + hash01(i, 4)*30000;
+      const r = 11875 + hash01(i, 4)*3750; // starfield shell at 1/8 system scale, inside the far plane
       pos.push(d[0]*r, d[1]*r, d[2]*r);
       const c = 0.55 + hash01(i, 5)*0.45, warm = hash01(i, 6);
       col.push(c, c*(0.92 + warm*0.08), c*(0.85 + (1 - warm)*0.15));
@@ -4380,7 +4384,7 @@ function initGL3D(){
       pos.push(d[0]*r, d[1]*r*(corona?0.55:1), d[2]*r);
       const warm=hash01(i,si*7+5);
       col.push(clamp(st.color[0]*(0.75+warm*0.5),0,1), clamp(st.color[1]*(0.7+warm*0.55),0,1), clamp(st.color[2]*(0.65+warm*0.6),0,1));
-      size.push(corona? 2.6+hash01(i,si*7+6)*2.0 : 1.5+hash01(i,si*7+6)*1.8);
+      size.push(corona? 0.325+hash01(i,si*7+6)*0.25 : 0.1875+hash01(i,si*7+6)*0.225); // point size /8 with the stars
     }
     st._lifeBufs={ pos:vbo(new Float32Array(pos)), col:vbo(new Float32Array(col)),
                    size:vbo(new Float32Array(size)), count:pos.length/3 };
@@ -4402,7 +4406,7 @@ function initGL3D(){
   gl.clearColor(0.004, 0.008, 0.03, 1);
   glOK = true;
 }
-const MAX_PTS = 7000; // points layer sized to the 1/10-planet population cap
+const MAX_PTS = 7000; // points layer sized to the population cap
 let travPts = null;
 let orgPts = null, frameNo = 0;
 if(gl){
@@ -4422,7 +4426,7 @@ glCv.addEventListener("webglcontextlost", e=>{
 });
 
 // ---------- camera & celestial state ----------
-const cam3 = { az: 0, pol: 1.1, dist: 320, tAz: 0, tPol: 1.1, tDist: 320,
+const cam3 = { az: 0, pol: 1.1, dist: 80, tAz: 0, tPol: 1.1, tDist: 80, // dolly /4 at planet range
   // camera angle: pitch/yaw of the VIEW direction away from the planet
   // centre. 0/0 = looking straight at the centre (bird's-eye over the
   // surface below). Set ONLY by two-finger drag — never by orbiting —
@@ -4434,18 +4438,18 @@ const cam3 = { az: 0, pol: 1.1, dist: 320, tAz: 0, tPol: 1.1, tDist: 320,
   cam3.az = cam3.tAz = Math.atan2(off[0], off[2]);
   cam3.pol = cam3.tPol = Math.acos(clamp(off[1], -1, 1));
 }
-const camHome = { az: cam3.tAz, pol: cam3.tPol, dist: 320, pitch: 0, yaw: 0 }; // two-finger tap returns here
-let focusPosW = [0,0,0], focusRadius = 100, camPlanetDist = 320;
+const camHome = { az: cam3.tAz, pol: cam3.tPol, dist: 80, pitch: 0, yaw: 0 }; // two-finger tap returns here
+let focusPosW = [0,0,0], focusRadius = 25, camPlanetDist = 80;
 function focusPosRadius(){
-  if(systemView || focusKind==="system") return { pos:[0,0,0], radius:9000, label:"Ternary system — A+B binary, C outside" };
+  if(systemView || focusKind==="system") return { pos:[0,0,0], radius:1125, label:"Ternary system — A+B binary, C outside" };
   if(focusKind==="star" && focusStar) return { pos:starPos(focusStar), radius:focusStar.radius,
     label:`${focusStar.id} · ${focusStar.name} (${focusStar.type} ${focusStar.kind})` };
-  if(focusKind==="moon" && focusMoon) return { pos:moonWorldPos(focusMoon.pl, focusMoon.m), radius:Math.max(14,focusMoon.m.size),
+  if(focusKind==="moon" && focusMoon) return { pos:moonWorldPos(focusMoon.pl, focusMoon.m), radius:Math.max(3.5,focusMoon.m.size),
     label:`${focusMoon.m.name}, moon of ${focusMoon.pl.name}` };
-  if(focusKind==="traveller" && focusTraveller) return { pos:focusTraveller.pos, radius:26,
+  if(focusKind==="traveller" && focusTraveller) return { pos:focusTraveller.pos, radius:3.25,
     label:focusTraveller.kind==="star"? `Corona Rays → ${focusTraveller.toStar.id} · ${focusTraveller.toStar.name}`
                                        : `${focusTraveller.speciesName} flock → ${focusTraveller.to.name}` };
-  return { pos:planetWorldPos(activePlanet), radius:activePlanet?activePlanet.radius:100,
+  return { pos:planetWorldPos(activePlanet), radius:activePlanet?activePlanet.radius:25,
            label:activePlanet?activePlanet.name:"" };
 }
 function selectBody(kind, ref, pl){
@@ -4455,7 +4459,7 @@ function selectBody(kind, ref, pl){
   if(kind==="planet"){
     if(ref && ref!==activePlanet){ travelToPlanet(ref.id); return; }
     focusKind="planet"; focusStar=null; focusMoon=null; focusTraveller=null;
-    cam3.tDist=(activePlanet?activePlanet.radius:100)*3.2;
+    cam3.tDist=(activePlanet?activePlanet.radius:25)*3.2;
     showToast(`<b>${activePlanet.name}</b> — ${activePlanet.moons.length} moons · ${planetSpeciesAlive(activePlanet)} species`);
   } else if(kind==="star"){
     focusKind="star"; focusStar=ref; focusMoon=null; focusTraveller=null;
@@ -4464,12 +4468,12 @@ function selectBody(kind, ref, pl){
     document.querySelector('[data-tab="worlds"]').click();
   } else if(kind==="moon"){
     focusKind="moon"; focusMoon={pl, m:ref}; focusStar=null; focusTraveller=null;
-    cam3.tDist=Math.max(95, ref.size*7.5);
+    cam3.tDist=Math.max(23.75, ref.size*7.5);
     showToast(`<b>${ref.name}</b> — moon of ${pl.name}${ref.retro?", retrograde (captured)":""} · period ${(Math.abs(ref.period)/DAY_LEN).toFixed(1)} days`);
     document.querySelector('[data-tab="worlds"]').click();
   } else if(kind==="traveller"){
     focusKind="traveller"; focusTraveller=ref; focusStar=null; focusMoon=null;
-    cam3.tDist=460;
+    cam3.tDist=57.5; // traveller framing at 1/8 system scale
     showToast(ref.kind==="star"
       ? `<b>Corona Rays</b> crossing ${ref.fromStar.id} · ${ref.fromStar.name} → ${ref.toStar.id} · ${ref.toStar.name} (${Math.round(ref.progress*100)}%)`
       : `<b>${ref.speciesName}</b> flock flying ${ref.from.name} → ${ref.to.name} (${Math.round(ref.progress*100)}%, ${ref.members.length} animals${ref.riders.length?`, ${ref.riders.length} riders`:""})`);
@@ -4479,7 +4483,7 @@ function toggleSystemView(){
   if(systemView){ selectBody("planet", activePlanet); return; }
   if(!glOK){ cam.targetZoom=fitZoom(); showToast("System view needs WebGL — showing the whole planet instead."); return; }
   systemView=true; focusKind="system"; focusStar=null; focusMoon=null; focusTraveller=null;
-  cam3.tDist=clamp(14200/(0.52*Math.min(1, VW/Math.max(1,VH))), 27000, 62000); // fits Rubeus' whole orbit
+  cam3.tDist=clamp(1775/(0.52*Math.min(1, VW/Math.max(1,VH))), 3375, 7750); // fits Rubeus' whole orbit at 1/8 scale
   cam3.tPitch=0; cam3.tYaw=0; cam3.tPol=1.12;
   const bs=document.getElementById("btnSystem"); if(bs) bs.classList.add("on");
   document.querySelector('[data-tab="worlds"]').click();
@@ -4524,7 +4528,7 @@ function focusDirWorld(wd, dist){
   cam3.tPol = clamp(Math.acos(clamp(wd[1], -1, 1)), 0.12, Math.PI - 0.12);
   cam3.tAz = Math.atan2(wd[0], wd[2]);
   cam3.tPitch = 0; cam3.tYaw = 0; // diving to a point recentres the view angle on it
-  if(dist) cam3.tDist = clamp(dist, 42, 62000);
+  if(dist) cam3.tDist = clamp(dist, 10.5, 7750); // dolly range: 1/4 planet close-up to 1/8 system
 }
 function projectW(p){
   const x = p[0], y = p[1], z = p[2], m = VPm;
@@ -4545,7 +4549,7 @@ function tapToWorld(sx, sy){
     camFwdW[2] + camRightW[2]*ndcX*tanF*asp + camUpW[2]*ndcY*tanF,
   ]);
   const oc = [camEyeW[0] - planetPosW[0], camEyeW[1] - planetPosW[1], camEyeW[2] - planetPosW[2]];
-  const r = PLANET_R + 3;
+  const r = PLANET_R + 0.75;
   const b = vdot(oc, ray), c = vdot(oc, oc) - r*r, disc = b*b - c;
   if(disc < 0) return null;
   let t = -b - Math.sqrt(disc);
@@ -4568,14 +4572,14 @@ function orgLocalFrame(o){
   const disp = Math.max(heightAt(o.x, o.y) - sim.seaLevel, 0) * dispAmp;
   let alt = disp;
   const underground = o.layer==="deep"||o.layer==="trench"||o.layer==="cave"||o.layer==="subsurface";
-  if(o.layer==="sky") alt += Math.max(2.5,o.z*0.10) + Math.sin(sim.t*2 + (o.wobble||0))*0.6;
+  if(o.layer==="sky") alt += Math.max(0.625,o.z*0.10) + Math.sin(sim.t*2 + (o.wobble||0))*0.15; // o.z is 1/4, so alt is 1/4
   else if(underground){
     // true volume position in cutaway / layer focus; in All-layers view a
     // surface marker so deep/cave life is visible without x-raying the planet
     const xray = layerView==="cutaway" || layerView===o.layer || (layerView==="deep"&&o.layer==="trench");
-    alt = xray? -Math.abs(o.z)*0.095 : disp + 1.3;
+    alt = xray? -Math.abs(o.z)*0.095 : disp + 0.325;
   }
-  else if(o.species.cat === "fauna_aqua") alt += 0.25;
+  else if(o.species.cat === "fauna_aqua") alt += 0.0625;
   const pos = [dir[0]*(PLANET_R + alt), dir[1]*(PLANET_R + alt), dir[2]*(PLANET_R + alt)];
   return { dir, pos, alt };
 }
@@ -4595,7 +4599,7 @@ function orgBasisMatrix(o, pos){
   const right = vcross(up, fwd);
   const g = o.genome;
   const devScale = o.devStage==="juvenile"?0.52 : o.devStage==="subadult"?0.78 : o.devStage==="elder"?0.94 : 1;
-  const s = (4.0 + g.size*8.8) * (o.species.diet === "photo"? 1.35 : 1) * (Math.PI*2*PLANET_R/WORLD_W) * devScale; // models ~0.32x m/1/b: relatively larger on a 1/10 planet
+  const s = (4.0 + g.size*8.8) * (o.species.diet === "photo"? 1.35 : 1) * (Math.PI*2*PLANET_R/WORLD_W) * devScale * 0.25; // organism models 1/4, same size relative to the 1/4 planet
   const bp = o.bodyPlan || {width:1,height:1,elongation:1};
   const m = new Float32Array(16);
   m[0] = right[0]*s*bp.width; m[1] = right[1]*s*bp.width; m[2] = right[2]*s*bp.width;
@@ -4688,7 +4692,7 @@ function renderGL(){
     focusPosW[2] + baseRight[2]*offR + baseUp[2]*offU,
   ];
   const view = m4lookAt(camEyeW, lookTgt, baseUp);
-  const proj = m4persp(FOVY, VW/Math.max(1, VH), Math.max(0.6, Math.min(80, cam3.dist*0.004)), 300000);
+  const proj = m4persp(FOVY, VW/Math.max(1, VH), Math.max(0.15, Math.min(10, cam3.dist*0.004)), 37500); // near/far rescaled with the dolly
   VPm = m4mul(proj, view);
   camFwdW = vnorm([lookTgt[0] - camEyeW[0], lookTgt[1] - camEyeW[1], lookTgt[2] - camEyeW[2]]);
   const zAx = vnorm([camEyeW[0] - lookTgt[0], camEyeW[1] - lookTgt[1], camEyeW[2] - lookTgt[2]]);
@@ -4789,10 +4793,10 @@ function renderGL(){
       gl.drawArrays(gl.LINE_LOOP, 0, orbitLineBufs.count);
     }
     // binary orbit rings (A inner, B outer) + C's inclined outer ring
-    gl.uniformMatrix4fv(P.u.uModel, false, m4scale(300));
+    gl.uniformMatrix4fv(P.u.uModel, false, m4scale(37.5));
     gl.uniform4f(P.u.uColorMul, 1.0, 0.80, 0.40, 0.55);
     gl.drawArrays(gl.LINE_LOOP, 0, orbitLineBufs.count);
-    gl.uniformMatrix4fv(P.u.uModel, false, m4scale(550));
+    gl.uniformMatrix4fv(P.u.uModel, false, m4scale(68.75));
     gl.uniform4f(P.u.uColorMul, 1.0, 0.60, 0.30, 0.55);
     gl.drawArrays(gl.LINE_LOOP, 0, orbitLineBufs.count);
     gl.uniformMatrix4fv(P.u.uModel, false, m4mul(m4rotX(-C_INCL), m4scale(C_ORBIT_R)));
@@ -4938,7 +4942,7 @@ function renderGL(){
       for(const m of pl.moons){
         const mp=moonWorldPos(pl,m);
         const dCam=Math.hypot(mp[0]-camEyeW[0],mp[1]-camEyeW[1],mp[2]-camEyeW[2]);
-        if(dCam>15000 && !systemView) continue;
+        if(dCam>1875 && !systemView) continue;
         if(!m._bufs){
           const mb = GeomBuilder(); mb.seed = 2 + m.name.length*1.37 + m.hue*0.01; mb.curMat = 9; // rock
           const mc = hslRGB(m.hue, 34, 46), md2 = hslRGB(m.hue, 28, 32);
@@ -4975,7 +4979,7 @@ function renderGL(){
         else if(o.layer==="subsurface") c=[0.95,0.68,0.30];
         else if(o.layer==="sky" && o.species.diet==="photo") c=[0.75,1.0,0.45];
         orgPts.colArr[n*3] = c[0]; orgPts.colArr[n*3 + 1] = c[1]; orgPts.colArr[n*3 + 2] = c[2];
-        orgPts.sizeArr[n] = (12.5 + o.genome.size*27.5) * 0.075;
+        orgPts.sizeArr[n] = (12.5 + o.genome.size*27.5) * 0.01875; // points 1/4 with the organisms
         n++;
       }
       // fruit & mushroom points: harvest targets visible from orbit —
@@ -4985,25 +4989,25 @@ function renderGL(){
         if(o.fruit>0){
           const f = orgLocalFrame(o);
           for(let fi=0; fi<o.fruit && n<MAX_PTS; fi++){
-            const off = (fi - o.fruit/2)*0.8;
-            orgPts.posArr[n*3] = f.pos[0] + f.dir[0]*3.4 + off*0.4; orgPts.posArr[n*3+1] = f.pos[1] + f.dir[1]*3.4; orgPts.posArr[n*3+2] = f.pos[2] + f.dir[2]*3.4 + off*0.3;
+            const off = (fi - o.fruit/2)*0.2;
+            orgPts.posArr[n*3] = f.pos[0] + f.dir[0]*0.85 + off*0.4; orgPts.posArr[n*3+1] = f.pos[1] + f.dir[1]*0.85; orgPts.posArr[n*3+2] = f.pos[2] + f.dir[2]*0.85 + off*0.3;
             orgPts.colArr[n*3] = 0.95; orgPts.colArr[n*3+1] = 0.48; orgPts.colArr[n*3+2] = 0.08;
-            orgPts.sizeArr[n] = 2.3; n++;
+            orgPts.sizeArr[n] = 0.575; n++;
           }
         } else if(o.shrooms>0){
           const f = orgLocalFrame(o);
-          orgPts.posArr[n*3] = f.pos[0] + f.dir[0]*1.4; orgPts.posArr[n*3+1] = f.pos[1] + f.dir[1]*1.4; orgPts.posArr[n*3+2] = f.pos[2] + f.dir[2]*1.4;
+          orgPts.posArr[n*3] = f.pos[0] + f.dir[0]*0.35; orgPts.posArr[n*3+1] = f.pos[1] + f.dir[1]*0.35; orgPts.posArr[n*3+2] = f.pos[2] + f.dir[2]*0.35;
           orgPts.colArr[n*3] = 0.88; orgPts.colArr[n*3+1] = 0.78; orgPts.colArr[n*3+2] = 0.55;
-          orgPts.sizeArr[n] = 1.9; n++;
+          orgPts.sizeArr[n] = 0.475; n++;
         }
       }
       for(const st of settlements){
         if(n>=MAX_PTS) break;
         const dir=dirFromLonLat(st.x/WORLD_W, st.y/WORLD_H);
-        const alt=Math.max(heightAt(st.x,st.y)-sim.seaLevel,0)*dispAmp+3;
+        const alt=Math.max(heightAt(st.x,st.y)-sim.seaLevel,0)*dispAmp+0.75;
         orgPts.posArr[n*3]=dir[0]*(PLANET_R+alt); orgPts.posArr[n*3+1]=dir[1]*(PLANET_R+alt); orgPts.posArr[n*3+2]=dir[2]*(PLANET_R+alt);
         orgPts.colArr[n*3]=1.0; orgPts.colArr[n*3+1]=0.92; orgPts.colArr[n*3+2]=0.62;
-        orgPts.sizeArr[n]=4+Math.min(5,st.pop*0.01)+st.tech*0.5; n++;
+        orgPts.sizeArr[n]=1+Math.min(1.25,st.pop*0.0025)+st.tech*0.125; n++;
       }
       orgPts.count = n;
       gl.bindBuffer(gl.ARRAY_BUFFER, orgPts.pos);
@@ -5123,9 +5127,9 @@ function renderGL(){
         const dd=Math.hypot(tp[0]-fp[0],tp[1]-fp[1],tp[2]-fp[2]);
         const mid=[(fp[0]+tp[0])/2,(fp[1]+tp[1])/2+dd*0.16,(fp[2]+tp[2])/2];
         const v=1-u;
-        travPts.posArr[n*3]=v*v*fp[0]+2*v*u*mid[0]+u*u*tp[0]+Math.sin(k*2.4+sysT*3)*14;
-        travPts.posArr[n*3+1]=v*v*fp[1]+2*v*u*mid[1]+u*u*tp[1]+Math.cos(k*1.9+sysT*2.6)*10;
-        travPts.posArr[n*3+2]=v*v*fp[2]+2*v*u*mid[2]+u*u*tp[2]+Math.sin(k*3.1)*14;
+        travPts.posArr[n*3]=v*v*fp[0]+2*v*u*mid[0]+u*u*tp[0]+Math.sin(k*2.4+sysT*3)*1.75;
+        travPts.posArr[n*3+1]=v*v*fp[1]+2*v*u*mid[1]+u*u*tp[1]+Math.cos(k*1.9+sysT*2.6)*1.25;
+        travPts.posArr[n*3+2]=v*v*fp[2]+2*v*u*mid[2]+u*u*tp[2]+Math.sin(k*3.1)*1.75;
         travPts.colArr[n*3]=c[0]*0.85; travPts.colArr[n*3+1]=c[1]*0.85; travPts.colArr[n*3+2]=c[2]*0.85;
         travPts.sizeArr[n]=4; n++;
       }
@@ -5203,13 +5207,13 @@ function drawOverlay3D(){
     const wp = orgWorldPos(selected);
     const pr = projectW(wp);
     if(!pr.behind){
-      const bodyR = (4.0 + selected.genome.size*8.8) * (Math.PI*2*PLANET_R/WORLD_W);
+      const bodyR = (4.0 + selected.genome.size*8.8) * (Math.PI*2*PLANET_R/WORLD_W) * 0.25;
       const rPx = clamp(bodyR*2.1 * (VH*0.5/Math.tan(FOVY/2)) / Math.max(1, pr.dist), 9, 90);
       c.beginPath(); c.arc(pr.x, pr.y, rPx, 0, Math.PI*2);
       c.strokeStyle = "#fff"; c.lineWidth = 1.6; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]);
     }
   }
-  if(systemView || cam3.dist > 900){
+  if(systemView || cam3.dist > 112.5){
     // system labels: stars, planets, moons (system view), travellers + routes
     c.textAlign="center";
     for(const tr of travellers){
@@ -5330,7 +5334,7 @@ function drawIndicator(){
     `<b>${activePlanet?activePlanet.name:""}</b> · ${epochName(sim.epochIndex)} · ${(sim.geoYears/1e6).toFixed(1)} Ma`;
   document.getElementById("climate").innerHTML =
     `<div class="row"><span>☀☀☀ day <b>${dayPct}%</b></span><span>Season <b>${seasonName(sim.orbitPhase)}</b></span><span>Flux <b>${sim.starFlux.toFixed(2)}</b></span></div>` +
-    `<div class="row"><span>Equator <b>${tempAt(WORLD_W/2, WORLD_H/2).toFixed(0)}°</b></span><span>N pole <b>${tempAt(WORLD_W/2, 20).toFixed(0)}°</b></span><span>S pole <b>${tempAt(WORLD_W/2, WORLD_H-20).toFixed(0)}°</b></span>${sim.eclipse>0.05?`<span><b>Eclipse ${(sim.eclipse*100).toFixed(0)}%</b></span>`:""}${sim.flarePulse>0.15?`<span><b>Flare pulse</b></span>`:""}</div>` +
+    `<div class="row"><span>Equator <b>${tempAt(WORLD_W/2, WORLD_H/2).toFixed(0)}°</b></span><span>N pole <b>${tempAt(WORLD_W/2, 5).toFixed(0)}°</b></span><span>S pole <b>${tempAt(WORLD_W/2, WORLD_H-5).toFixed(0)}°</b></span>${sim.eclipse>0.05?`<span><b>Eclipse ${(sim.eclipse*100).toFixed(0)}%</b></span>`:""}${sim.flarePulse>0.15?`<span><b>Flare pulse</b></span>`:""}</div>` +
     `<div>${focusPosRadius().label} · ${epochName(sim.epochIndex)} epoch · ${(sim.geoYears/1e6).toFixed(1)} Ma · ${settlements.length} settlements · layer: ${layerView}</div>` +
     `<div id="tideBar"><div id="tideFill" style="width:${tidePct}%"></div></div>`;
 }
@@ -5361,9 +5365,9 @@ function phenomeOf(o){
     "Body plan": o.bodyPlan? `${o.bodyPlan.segments}-segment ${o.bodyPlan.symmetry}, ${o.bodyPlan.limbs} limbs` : "—",
     "Layer": o.layer+" (z "+o.z.toFixed(0)+")",
     "Cognition": (g.cognition||0)>0.65?"Inventive — culture-bearing":(g.cognition||0)>0.45?"Problem-solving":(g.cognition||0)>0.25?"Learning":"Instinctive",
-    "Adult size": (0.4+g.size*3.1).toFixed(1)+" m",
-    "Top speed": o.species.diet==="photo"? "—" : (4+g.speed*26).toFixed(0)+" m/s",
-    "Vision": o.species.diet==="photo"? "Phototropic only" : `${RAY_COUNT} rays · ${((165+g.sense*330)/2)|0} m cone`,
+    "Adult size": (0.1+g.size*0.775).toFixed(2)+" m",
+    "Top speed": o.species.diet==="photo"? "—" : (1+g.speed*6.5).toFixed(1)+" m/s",
+    "Vision": o.species.diet==="photo"? "Phototropic only" : `${RAY_COUNT} rays · ${((41.25+g.sense*82.5)/2).toFixed(0)} m cone`,
     "Diet": {photo:"Light + minerals", herb:"Herbivore", pred:"Predator", omni:"Omnivore", filter:"Filter feeder", para:"Parasite"}[o.species.diet],
     "Temperament": g.aggression>0.65? "Territorial, combative" : g.aggression>0.35? "Wary" : "Docile",
     "Social structure": o.socialMode==="pack"? "Pack — coordinated hunters, alpha-led" : o.socialMode==="herd"? "Herd — loose grazer group, mobbing defence" : o.socialMode==="flock"? "Flock — boids flight (cohesion / alignment / separation)" : o.socialMode==="school"? "School — boids swimming (cohesion / alignment / separation)" : g.sociality>0.75? "Kin-group, pair-bonding" : g.sociality>0.45? "Loose groups" : "Solitary",
@@ -5390,7 +5394,7 @@ function renderOrganismTab(force){
       <p class="hint">Drag to orbit · two-finger drag tilts the camera angle — up for a low, oblique view instead of bird's-eye; it does not spin the planet · scroll / pinch to zoom · <b>◎ System</b> shows all three stars, six planets and seventeen moons — tap any body (or a flock in flight) to jump to it · two-finger tap resets the camera.</p>
       <h4>World census</h4>
       ${Object.keys(CATS).map(k=>`<div class="kv"><span>${CATS[k].label}</span><b>${organisms.filter(q=>q.alive&&q.species.cat===k).length}</b></div>`).join("")}
-      <div class="kv"><span>World (m/1/c)</span><b>2,600 × 1,300 units · planets 1/10 the linear size of m/1/b</b></div>
+      <div class="kv"><span>World (m/1/c)</span><b>650 × 325 units · planets 1/4 their former size · system 1/8</b></div>
       <div class="kv"><span>Population cap</span><b>7,000 per focus planet</b></div>
       <div class="kv"><span>Species alive / ever</span><b>${[...speciesRegistry.values()].filter(s=>!s.extinct).length} / ${speciesRegistry.size}</b></div>
       <div class="kv"><span>Births · deaths · fusions</span><b>${sim.births} · ${sim.deaths} · ${sim.fusions}</b></div>
@@ -5523,14 +5527,14 @@ function renderWorldsTab(){
     <p><button type="button" class="btn" data-star="${st.id}">Jump to ${st.id} · ${st.name}</button></p>`;
   }
   html+=`<p class="hint">Corona Rays cross between stars on magnetic bridges — A↔B often, the long crossing to C rarely. Rubeus started with no Corona Rays or Prominence Eels; colonisation is possible. Flares mutate planet life and endanger flocks in flight; solar wind carries star life down to the planets.</p>
-  <h4>The planets — 1/10 scale, circumbinary</h4>`;
+  <h4>The planets — 1/4 scale in a 1/8 system, circumbinary</h4>`;
   for(const pl of PLANETS){
     const active=pl===activePlanet;
     const maxTech=Math.max(0,...pl.species.map(r=>r.culture?r.culture.tech:0),
       ...(active?[...speciesRegistry.values()].map(r=>r.culture?r.culture.tech:0):[]));
     html+=`<h4>${active?"◉ ":"○ "}${pl.name}${active?" — focus":""}</h4>
     <p>${pl.blurb}</p>
-    <div class="kv"><span>Orbit · radius · day · year</span><b>${pl.orbitR.toLocaleString()} · ${pl.radius} (1/10) · ${pl.dayLen}s · ${pl.yearLen}s</b></div>
+    <div class="kv"><span>Orbit · radius · day · year</span><b>${pl.orbitR.toLocaleString()} · ${pl.radius} (1/4) · ${pl.dayLen}s · ${pl.yearLen}s</b></div>
     <div class="kv"><span>Climate</span><b>${pl.tempOffset>12?"Hot":pl.tempOffset<-12?"Frozen":pl.tempOffset>2?"Warm":"Temperate"} (${pl.tempOffset>0?"+":""}${pl.tempOffset}°) · sea ${(pl.seaBase*100).toFixed(0)} · CO₂ ${pl.co2.toFixed(2)}</b></div>
     <div class="kv"><span>Habitat</span><b>land ${(pl.habitat.land*100).toFixed(0)}% · ocean ${(pl.habitat.ocean*100).toFixed(0)}% · deep ${(pl.habitat.deep*100).toFixed(0)}% · cave ${(pl.habitat.cave*100).toFixed(0)}%</b></div>
     <div class="kv"><span>Life</span><b>${planetSpeciesAlive(pl)} species · ${planetLifeTotal(pl).toLocaleString()} living${active?" (individuals)":" (cohorts)"}</b></div>
@@ -5682,7 +5686,7 @@ function drawPopChart(){
 // ============================================================
 function selectOrganism(o){
   selected = o;
-  if(o){ cam.x = o.x; cam.y = o.y; if(cam.targetZoom<1.1) cam.targetZoom = 2.2; diveUntil = performance.now()+1800;
+  if(o){ cam.x = o.x; cam.y = o.y; if(cam.targetZoom<4.4) cam.targetZoom = 8.8; diveUntil = performance.now()+1800;
     if(glOK){ focusKind="planet"; focusStar=null; focusMoon=null; focusTraveller=null; systemView=false;
       focusDirWorld(localDirToWorldDir(dirFromLonLat(o.x/WORLD_W, o.y/WORLD_H)), clamp(cam3.dist, PLANET_R*1.7, PLANET_R*3.4)); } }
   document.querySelector('[data-tab="organism"]').click();
@@ -5714,7 +5718,7 @@ cv.addEventListener("pointermove", e=>{
   if(pointers.size===1){
     if(glOK){
       // drag orbits the camera around the planet (grab-the-world feel)
-      const rs = 0.0042 * clamp(cam3.dist/Math.max(30,focusRadius), 0.7, 2.6);
+      const rs = 0.0042 * clamp(cam3.dist/Math.max(7.5,focusRadius), 0.7, 2.6);
       cam3.tAz -= dx*rs;
       cam3.tPol = clamp(cam3.tPol - dy*rs, 0.10, Math.PI - 0.10);
     } else if(cam.zoom > fitZoom()*1.45){
@@ -5768,11 +5772,11 @@ cv.addEventListener("pointerup", endPointer);
 cv.addEventListener("pointercancel", endPointer);
 function zoomAt(sx, sy, factor){
   if(glOK){ // one continuous dolly: system view -> orbit -> surface -> organism
-    cam3.tDist = clamp(cam3.tDist/factor, Math.max(46, focusRadius*1.12*(systemView?0.1:1)), 62000);
+    cam3.tDist = clamp(cam3.tDist/factor, Math.max(11.5, focusRadius*1.12*(systemView?0.1:1)), 7750); // dolly: 1/4 close-up, 1/8 system
     return;
   }
   const old = cam.targetZoom;
-  cam.targetZoom = clamp(cam.targetZoom*factor, fitZoom()*0.9, 120);
+  cam.targetZoom = clamp(cam.targetZoom*factor, fitZoom()*0.9, 480);
   // shift the centre so the world point under the cursor/fingers stays put
   const k = (sx-VW/2)*(1/old - 1/cam.targetZoom);
   const ky = (sy-VH/2)*(1/old - 1/cam.targetZoom);
@@ -5796,7 +5800,7 @@ function handleTap(sx, sy){
     for(const o of organisms){
       if(!o.alive) continue;
       const d = Math.hypot(dxWrap(o.x, w.x), o.y - w.y);
-      const hitR = Math.max(16/cam.zoom, 6 + o.genome.size*10);
+      const hitR = Math.max(16/cam.zoom, 1.5 + o.genome.size*2.5);
       if(d<hitR && d<bdL){ bdL=d; bestL=o; }
     }
     if(bestL) selectOrganism(bestL);
@@ -5806,7 +5810,7 @@ function handleTap(sx, sy){
   // tap a star / planet / moon / flock to jump to it (system view, or
   // whenever zoomed out or focused on something other than the planet)
   if(systemView || cam3.dist > PLANET_R*1.9 || focusKind!=="planet"){
-    const wide = systemView || cam3.dist > 900 || focusKind!=="planet";
+    const wide = systemView || cam3.dist > 112.5 || focusKind!=="planet";
     const bodies=[];
     for(const st of STARS) bodies.push({kind:"star", ref:st, pos:starPos(st), radius:st.radius, minPx:24});
     for(const pl of PLANETS){
@@ -5814,7 +5818,7 @@ function handleTap(sx, sy){
         bodies.push({kind:"planet", ref:pl, pos:planetWorldPos(pl), radius:pl.radius, minPx:22});
       for(const m of pl.moons) bodies.push({kind:"moon", ref:m, pl, pos:moonWorldPos(pl,m), radius:m.size, minPx:17});
     }
-    for(const tr of travellers) bodies.push({kind:"traveller", ref:tr, pos:tr.pos, radius:26, minPx:19});
+    for(const tr of travellers) bodies.push({kind:"traveller", ref:tr, pos:tr.pos, radius:3.25, minPx:19});
     let best=null, bestScore=1e9;
     for(const b of bodies){
       const pr=projectW(b.pos);
@@ -5829,7 +5833,7 @@ function handleTap(sx, sy){
   // 3D: raycast onto the sphere, then work in world coordinates
   const hit = tapToWorld(sx, sy);
   if(!hit){ selected = null; renderPanel(true); return; }
-  const thr = clamp(camPlanetDist*0.11, 30, 240);
+  const thr = clamp(camPlanetDist*0.11, 7.5, 60);
   let best=null, bd=1e9;
   for(const o of organisms){
     if(!o.alive) continue;
