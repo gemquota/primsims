@@ -182,3 +182,14 @@ Camera/rendering consumes published state and is not a dependency of biological 
 **Unresolved decisions:** exact world dimensions, target initial population, brick memory layout, field precision/format, GPU backend beyond WebGL2, and numerical tolerances. Resolve these through profiling or a focused design decision, not arbitrary constants.
 
 This review supersedes the earlier broad primitive sequencing where it conflicts with the dependency order above. It does not claim any engine subsystem has been implemented.
+
+
+## 11. Runtime implementation checkpoint · build 0.1
+
+**Deployed runtime:** https://gemquota.github.io/primsims/1/sim/
+
+The first executable slice is now published under `1/sim/`. It includes a WebGL2 3D point renderer, CPU-authoritative fixed-step simulation, seeded initialization, sparse 8×8×8 field-brick allocation, energy/nutrient/signal/moisture/temperature channels, CPU diffusion, data-oriented organism arrays with stable IDs and parentage, basic movement and field sensing, energy harvesting, maintenance, growth, asexual reproduction, mutation, trophic differentiation, local predation, death and environmental return, live population history, organism inspection, boundary/speed/mutation controls and JSON state export.
+
+**Verification performed:** JavaScript syntax compilation passed through `new Function`; GitHub Pages build and deploy jobs completed successfully for commit `9e7b2f9033641bd57fac2654a9418bb14eff8317`.
+
+**Known limits:** This is not the complete project specification. The runtime does not yet implement staged next-state commits, hierarchical spatial queries, adaptive field refinement/coarsening, rigorous energy/matter conservation tests, complete save/load restoration, sexual reproduction, developed morphology, collective inheritance, scenario branching, or GPU field computation. These remain explicit engineering work, not implied features.

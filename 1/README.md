@@ -1,6 +1,6 @@
 # Alien Evolutionary Ecology
 
-**Status:** Architecture and specification baseline, v0.1  
+**Status:** Specification v0.1 · runnable simulation build 0.1 deployed  
 **Project type:** Experimental artificial-life and evolutionary ecology simulation  
 **Target:** Browser-based, fully 3D, GPU-accelerated where justified
 
@@ -19,6 +19,12 @@ The project combines discrete organisms with continuous environmental fields. It
 - Progressive physical fidelity, earned per subsystem.
 - Abstract generative presentation with optional scientific inspection.
 
+## Live simulation
+
+[**Launch the interactive 3D simulation →**](https://gemquota.github.io/primsims/1/sim/)
+
+The current runtime implements the first executable slice: a 3D world, sparse field-brick allocation, CPU field updates, fixed-step simulation, evolving organisms, asexual reproduction, mutation, predation, organism inspection and state export. It is a working prototype, not completion of every subsystem in the full specification. See [runtime implementation notes](sim/).
+
 ## Repository contents
 
 - [Concept and design](01-concept-and-design.md)
@@ -33,7 +39,7 @@ The project combines discrete organisms with continuous environmental fields. It
 
 ## Current implementation status
 
-This directory records the agreed design and technical specification. It does **not** claim that the simulation engine, renderer, biological systems, GPU solvers or user interface have been implemented. The next phase is to scaffold the engine and establish a tested minimal evolutionary loop.
+A browser runtime is deployed at [the live simulation](https://gemquota.github.io/primsims/1/sim/). The CPU reference currently runs the first minimal ecological loop and WebGL2 renders the 3D world. The full specification is still ahead of the implementation: adaptive field refinement/coarsening, staged state commits, formal conservation tests, advanced development and morphology, sexual reproduction, collectives, scenario branching, analytics and GPU field compute remain unfinished.
 
 ## Core engineering principles
 
