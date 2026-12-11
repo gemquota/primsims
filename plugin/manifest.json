@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "primsims.simulation-plugin-suite",
+  "name": "Primsims Simulation Plugin Suite",
+  "version": "1.0.0",
+  "description": "Simulation Workbench orchestrator and 18 modular simulation component specifications.",
+  "entrypoint": "workbench.md",
+  "registry": "registry.json",
+  "componentsDirectory": "components/",
+  "packageFormat": "markdown-specification-modules",
+  "executableRuntimeIncluded": false
+}
