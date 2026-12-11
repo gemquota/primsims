@@ -1,26 +1,32 @@
-# Project 02 · Workbench Intake
+# Project 02 · Pixel Physics
 
-**Status:** Workspace created; simulation concept not yet specified  
-**Purpose:** A clean second project slot in the Primsims repository.
+**Status:** First runnable prototype  
+**Model:** 2D discrete material lattice  
+**Principle:** Every logical pixel is a physical cell. Its colour visualizes its material, temperature and motion.
 
-This directory intentionally starts with a Workbench intake rather than an invented simulation. Project 01 is Alien Evolutionary Ecology; Project 02 must have its own purpose, model class, scale, runtime and success criteria.
+[**Launch Pixel Physics →**](sim/)
 
-## Start here
+## What it does
 
-- [Workbench intake](01-workbench-intake.md)
+- Sand falls, piles and settles.
+- Water flows and spreads through open spaces.
+- Steam rises and can escape at the top.
+- Temperature diffuses through neighbouring cells.
+- Water evaporates, steam condenses, and ice melts/freezes.
+- Fire acts as a temporary heat source.
+- Paint materials and heat directly with touch or mouse.
+- Pause, single-step, reset and load deterministic presets.
+
+This is a cellular physical approximation, not a full fluid-dynamics or molecular simulation. The CPU typed-array implementation is the reference model; GPU acceleration is a later, measured optimization.
+
+## Workbench
+
+[Simulation Workbench v0.1](10-workbench-review.md)
 
 ## Project structure
 
-Once the concept is established, this directory will hold:
-- `01-concept-and-design.md`
-- `02-architecture.md`
-- `03-technical-specification.md`
-- `04-world-and-data-model.md`
-- `05-systems-and-behaviour.md`
-- `06-computation-and-rendering.md`
-- `07-validation-and-experiments.md`
-- `08-implementation-roadmap.md`
-- `09-architecture-decisions.md`
-- `10-workbench-review.md`
+- sim/index.html — self-contained runnable simulation.
+- 10-workbench-review.md — model selection, physical assumptions, primitive selection and acceptance criteria.
+- 01-workbench-intake.md — original intake, retained for provenance.
 
-No implementation or deployment claim is made for Project 02 yet.
+Project 01 is independent and unchanged.
