@@ -63,23 +63,30 @@ function canDisplace(m,target){if(target===EMPTY)return true;if(m===SAND)return 
 function moveTo(i,x,y,dx,dy){if(!inside(x+dx,y+dy))return false;const j=idx(x+dx,y+dy);if(!canDisplace(mat[i],mat[j]))return false;swap(i,j);return true}
 function updateCell(x,y){
  const i=idx(x,y),m=mat[i];if(m===EMPTY||m===STONE||moved[i])return;
- let vy0=vy[i];age[i]=Math.min(65535,age[i]+1);
+ age[i]=Math.min(65535,age[i]+1);
  if(m===SAND){
-  vy0=Math.min(4,vy0+.24);let did=false;
-  for(let s=0;s<Math.max(1,Math.ceil(vy0));s++){if(moveTo(i,x,y,0,1)){y++;did=true}else break}
-  if(!did){const d=rand()<.5?-1:1;if(!moveTo(i,x,y,d,1))moveTo(i,x,y,-d,1);vy[i]=0}else vy[i]=vy0*.55;
+  vy[i]=Math.min(4,vy[i]+.24);
+  if(moveTo(i,x,y,0,1))return;
+  const d=rand()<.5?-1:1;
+  if(moveTo(i,x,y,d,1)||moveTo(i,x,y,-d,1))return;
+  vy[i]=0;
  }else if(m===WATER){
-  vy0=Math.min(3,vy0+.32);let did=moveTo(i,x,y,0,1);if(did)y++;
-  if(!did){const d=rand()<.5?-1:1;if(moveTo(i,x,y,d,1)){x+=d;did=true}else if(moveTo(i,x,y,-d,1)){x-=d;did=true}}
-  if(!did){const d=rand()<.5?-1:1,spread=1+Math.floor(rand()*3);for(let k=1;k<=spread;k++){if(!moveTo(i,x,y,d,0))break;x+=d}}
-  vy[i]=did?Math.min(2,vy0*.65):0;
+  vy[i]=Math.min(3,vy[i]+.32);
+  if(moveTo(i,x,y,0,1))return;
+  const d=rand()<.5?-1:1;
+  if(moveTo(i,x,y,d,1)||moveTo(i,x,y,-d,1))return;
+  if(rand()<.65){const side=rand()<.5?-1:1;if(moveTo(i,x,y,side,0))return}
+  vy[i]=0;
  }else if(m===STEAM){
-  vy0=Math.max(-3,vy0-.22);let did=moveTo(i,x,y,0,-1);if(did)y--;
-  if(!did){const d=rand()<.5?-1:1;if(moveTo(i,x,y,d,-1)){x+=d;y--;did=true}else if(moveTo(i,x,y,-d,-1)){x-=d;y--;did=true}}
-  if(!did&&rand()<.35){const d=rand()<.5?-1:1;if(moveTo(i,x,y,d,0))x+=d;else moveTo(i,x,y,-d,0)}
-  vy[i]=did?vy0*.7:0;
+  vy[i]=Math.max(-3,vy[i]-.22);
+  if(moveTo(i,x,y,0,-1))return;
+  const d=rand()<.5?-1:1;
+  if(moveTo(i,x,y,d,-1)||moveTo(i,x,y,-d,-1))return;
+  if(rand()<.35){if(moveTo(i,x,y,d,0)||moveTo(i,x,y,-d,0))return}
+  vy[i]=0;
  }else if(m===FIRE){
-  temp[i]=Math.max(ambient,temp[i]-2.5);if(age[i]>45||temp[i]<100){mat[i]=EMPTY;temp[i]=ambient;return}
+  temp[i]=Math.max(ambient,temp[i]-2.5);
+  if(age[i]>45||temp[i]<100){mat[i]=EMPTY;temp[i]=ambient;return}
   if(rand()<.16){const d=rand()<.5?-1:1;if(inside(x+d,y-1)){const j=idx(x+d,y-1);if(mat[j]===EMPTY&&rand()<.4)put(x+d,y-1,FIRE,Math.max(180,temp[i]-100))}}
  }
 }
@@ -119,7 +126,7 @@ function draw(){
  ctx.putImageData(image,0,0);document.getElementById('count').textContent=count.toLocaleString()+' cells';document.getElementById('tick').textContent='tick '+tick;
  document.getElementById('selection').textContent='Brush: '+(['erase','sand','water','stone','ice','fire','steam'][selected])+' · drag to paint';
 }
-function resize(){canvas.width=W;canvas.height=H;const r=document.getElementById('stage').getBoundingClientRect();canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';draw()}
+function resize(){canvas.width=W;canvas.height=H;const r=document.getElementById('stage').getBoundingClientRect();const scale=Math.min(r.width/W,r.height/H);canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
 function paint(e){const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);
  for(let dy=-brush;dy<=brush;dy++)for(let dx=-brush;dx<=brush;dx++)if(dx*dx+dy*dy<=brush*brush&&inside(x+dx,y+dy)){const i=idx(x+dx,y+dy);if(selected===EMPTY){mat[i]=EMPTY;temp[i]=ambient;vx[i]=vy[i]=0}else put(x+dx,y+dy,selected)}draw()}
 let painting=false;
