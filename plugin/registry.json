@@ -1,0 +1,297 @@
+{
+  "schemaVersion": "1.0.0",
+  "package": {
+    "id": "primsims.simulation-plugin-suite",
+    "name": "Primsims Simulation Plugin Suite",
+    "version": "1.0.0",
+    "entrypoint": "workbench.md"
+  },
+  "orchestrator": {
+    "id": "primsims.simulation-workbench",
+    "name": "Simulation Workbench",
+    "version": "1.0.0",
+    "path": "workbench.md"
+  },
+  "components": [
+    {
+      "id": "primsims.engine-configuration-parameters",
+      "name": "Engine Configuration & Parameters",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/engine-configuration-parameters.md",
+      "requires": [],
+      "provides": [
+        "simulation-config",
+        "parameter-registry",
+        "capability-profile"
+      ]
+    },
+    {
+      "id": "primsims.camera-interaction",
+      "name": "Camera & Interaction",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/camera-interaction.md",
+      "requires": [
+        "primsims.engine-configuration-parameters"
+      ],
+      "provides": [
+        "view-state",
+        "input-actions",
+        "picking"
+      ]
+    },
+    {
+      "id": "primsims.state-timeline",
+      "name": "State & Timeline",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/state-timeline.md",
+      "requires": [
+        "primsims.engine-configuration-parameters"
+      ],
+      "provides": [
+        "state-store",
+        "simulation-clock",
+        "snapshots",
+        "replay"
+      ]
+    },
+    {
+      "id": "primsims.world-procedural-generation",
+      "name": "World & Procedural Generation",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/world-procedural-generation.md",
+      "requires": [
+        "primsims.engine-configuration-parameters"
+      ],
+      "provides": [
+        "world-topology",
+        "terrain-data",
+        "world-seed"
+      ]
+    },
+    {
+      "id": "primsims.spatial-field-systems",
+      "name": "Spatial & Field Systems",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/spatial-field-systems.md",
+      "requires": [
+        "primsims.engine-configuration-parameters",
+        "primsims.world-procedural-generation"
+      ],
+      "provides": [
+        "spatial-index",
+        "continuous-fields",
+        "neighbourhood-queries"
+      ]
+    },
+    {
+      "id": "primsims.computation-dynamics-rendering",
+      "name": "Computation, Dynamics & Rendering",
+      "version": "1.0.0",
+      "group": "engine",
+      "path": "components/computation-dynamics-rendering.md",
+      "requires": [
+        "primsims.engine-configuration-parameters",
+        "primsims.state-timeline"
+      ],
+      "provides": [
+        "execution-scheduler",
+        "dynamics-kernels",
+        "render-pipeline"
+      ]
+    },
+    {
+      "id": "primsims.entities-populations",
+      "name": "Entities & Populations",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/entities-populations.md",
+      "requires": [
+        "primsims.engine-configuration-parameters",
+        "primsims.state-timeline"
+      ],
+      "provides": [
+        "entity-model",
+        "population-model",
+        "lifecycle-events"
+      ]
+    },
+    {
+      "id": "primsims.behaviour-intelligence",
+      "name": "Behaviour & Intelligence",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/behaviour-intelligence.md",
+      "requires": [
+        "primsims.entities-populations"
+      ],
+      "provides": [
+        "behaviour-models",
+        "decision-policies",
+        "agent-state"
+      ]
+    },
+    {
+      "id": "primsims.perception-learning-memory",
+      "name": "Perception, Learning & Memory",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/perception-learning-memory.md",
+      "requires": [
+        "primsims.entities-populations",
+        "primsims.spatial-field-systems"
+      ],
+      "provides": [
+        "perception-model",
+        "memory-store",
+        "learning-updates"
+      ]
+    },
+    {
+      "id": "primsims.evolution-genetics-development",
+      "name": "Evolution, Genetics & Development",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/evolution-genetics-development.md",
+      "requires": [
+        "primsims.entities-populations"
+      ],
+      "provides": [
+        "genome-model",
+        "inheritance",
+        "development-process",
+        "selection"
+      ]
+    },
+    {
+      "id": "primsims.interaction-communication-relationships",
+      "name": "Interaction, Communication & Relationships",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/interaction-communication-relationships.md",
+      "requires": [
+        "primsims.entities-populations",
+        "primsims.spatial-field-systems"
+      ],
+      "provides": [
+        "interaction-events",
+        "communication-network",
+        "relationship-state"
+      ]
+    },
+    {
+      "id": "primsims.environment-resources-rules",
+      "name": "Environment, Resources & Rules",
+      "version": "1.0.0",
+      "group": "systems",
+      "path": "components/environment-resources-rules.md",
+      "requires": [
+        "primsims.world-procedural-generation",
+        "primsims.spatial-field-systems"
+      ],
+      "provides": [
+        "environment-state",
+        "resource-ledgers",
+        "rule-evaluation"
+      ]
+    },
+    {
+      "id": "primsims.observation-analytics",
+      "name": "Observation & Analytics",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/observation-analytics.md",
+      "requires": [
+        "primsims.state-timeline"
+      ],
+      "provides": [
+        "probes",
+        "metrics",
+        "event-stream",
+        "export"
+      ]
+    },
+    {
+      "id": "primsims.experimentation-optimization",
+      "name": "Experimentation & Optimization",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/experimentation-optimization.md",
+      "requires": [
+        "primsims.state-timeline",
+        "primsims.observation-analytics"
+      ],
+      "provides": [
+        "experiment-plan",
+        "parameter-sweeps",
+        "optimization-results"
+      ]
+    },
+    {
+      "id": "primsims.diagnostics-validation",
+      "name": "Diagnostics & Validation",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/diagnostics-validation.md",
+      "requires": [
+        "primsims.engine-configuration-parameters"
+      ],
+      "provides": [
+        "health-checks",
+        "assertions",
+        "validation-report"
+      ]
+    },
+    {
+      "id": "primsims.statistics-uncertainty",
+      "name": "Statistics & Uncertainty",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/statistics-uncertainty.md",
+      "requires": [
+        "primsims.observation-analytics"
+      ],
+      "provides": [
+        "descriptive-statistics",
+        "uncertainty-estimates",
+        "distributions"
+      ]
+    },
+    {
+      "id": "primsims.causal-analysis",
+      "name": "Causal Analysis",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/causal-analysis.md",
+      "requires": [
+        "primsims.observation-analytics",
+        "primsims.experimentation-optimization"
+      ],
+      "provides": [
+        "causal-graph",
+        "interventions",
+        "counterfactual-analysis"
+      ]
+    },
+    {
+      "id": "primsims.comparative-analysis-emergence",
+      "name": "Comparative Analysis & Emergence",
+      "version": "1.0.0",
+      "group": "analysis",
+      "path": "components/comparative-analysis-emergence.md",
+      "requires": [
+        "primsims.observation-analytics",
+        "primsims.statistics-uncertainty"
+      ],
+      "provides": [
+        "run-comparisons",
+        "emergence-signatures",
+        "scale-analysis"
+      ]
+    }
+  ]
+}
