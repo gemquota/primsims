@@ -117,7 +117,7 @@ function updateAgent(a,index){
   const threats=nearby(a,a.vision*.85,['hunter']);for(const [h,dx,dy] of threats){const d=Math.hypot(dx,dy)||1;tx-=dx/d*2.8;ty-=dy/d*2.8}
  }else if(a.type==='hunter'){
   const prey=nearby(a,a.vision,['grazer']);let target=null,bd=Infinity;for(const item of prey){const d=item[1]*item[1]+item[2]*item[2];if(d<bd){bd=d;target=item}}
-  if(target){const [g,dx,dy]=target,d=Math.sqrt(bd)||1;tx+=dx/d*1.3;ty+=dy/d*1.3;if(d<a.size+g.size+3){a.energy+=g.energy*.72+.24;addToField(g.x,g.y,.07);agents.splice(agents.indexOf(g),1);if(selected===g.id)selected=null}}
+  if(target){const [g,dx,dy]=target,d=Math.sqrt(bd)||1;tx+=dx/d*1.3;ty+=dy/d*1.3;if(d<a.size+g.size+3){a.energy+=g.energy*.72+.24;addToField(g.x,g.y,.07);g.energy=-1;if(selected===g.id)selected=null}}
   else {const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<7){const bite=Math.min(.006,detritus[i]);detritus[i]-=bite;a.energy+=bite*5}}}
  }else{
   const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<8){const bite=Math.min(.003,detritus[i]);detritus[i]-=bite;a.energy+=bite*7}}
@@ -135,6 +135,7 @@ function updateAgent(a,index){
 function step(){
  updateField();updatePlants();buildBuckets();
  for(let i=agents.length-1;i>=0;i--)updateAgent(agents[i],i);
+ for(let i=agents.length-1;i>=0;i--)if(agents[i].energy<=0)die(agents[i],i);
  // Decomposer births are tied to detritus availability, not an arbitrary population counter.
  if(tick%90===0&&agents.length<680){let best=0,bi=0;for(let i=0;i<CN;i++){if(detritus[i]>best){best=detritus[i];bi=i}}if(best>.25)makeAgent('decomposer',(bi%NX+.5)*W/NX,(Math.floor(bi/NX)+.5)*H/NY)}
  tick++;worldTime+=1/60;
