@@ -3,167 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#070a10">
-<title>Pixel Physics · Raster Field Lab</title>
+<meta name="theme-color" content="#07100e">
+<title>Pixel Physics · Emergent Ecology</title>
 <style>
-:root{color-scheme:dark;--bg:#070a10;--panel:#111923;--line:#293747;--ink:#eaf2fa;--muted:#8c9aaa;--accent:#85f0d0}
+:root{color-scheme:dark;--bg:#07100e;--panel:#101d19;--line:#2b4439;--ink:#e5f3e9;--muted:#91a99a;--accent:#9be6a9}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
-.app{height:100dvh;max-width:1400px;margin:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
-header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;min-height:38px}
-h1{font-size:16px;letter-spacing:.08em;margin:0}small,.muted,.label{color:var(--muted)}small{font-size:11px}.tag{font-size:10px;color:var(--accent);border:1px solid #31534e;border-radius:20px;padding:4px 8px}
-.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#03060b;touch-action:none}
-canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
-.hud{position:absolute;left:9px;top:9px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.pill{background:#09111bdc;border:1px solid #263746;border-radius:20px;padding:5px 8px;font-size:10px;color:#c8d7e3}
-.controls{display:flex;flex-direction:column;gap:7px}button,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:inherit;min-height:37px;touch-action:manipulation}
-button.active{border-color:var(--accent);background:#15312d;color:#bdffed}button:active{transform:scale(.98)}select{padding:8px}.grow{flex:1}.label{font-size:11px;display:flex;align-items:center;gap:5px}input[type=range]{accent-color:var(--accent);width:105px}
-.statline{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
-@media(min-width:760px){.app{padding:14px}.controls{gap:9px}.stage{min-height:300px}}
+.app{height:100dvh;max-width:1500px;margin:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;min-height:36px}
+h1{font-size:16px;letter-spacing:.08em;margin:0}small,.muted,.label{color:var(--muted)}small{font-size:11px}.tag{font-size:10px;color:var(--accent);border:1px solid #315344;border-radius:20px;padding:4px 8px}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#030907;touch-action:pan-y}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.hud{position:absolute;left:9px;top:9px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.pill{background:#09130fe8;border:1px solid #263c31;border-radius:20px;padding:5px 8px;font-size:10px;color:#d1e5d5}
+.controls{display:flex;flex-direction:column;gap:6px}button,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:35px;touch-action:manipulation}
+button.active{border-color:var(--accent);background:#183426;color:#caffd1}button:active{transform:scale(.98)}select{padding:7px}.grow{flex:1}.label{font-size:11px;display:flex;align-items:center;gap:5px}input[type=range]{accent-color:var(--accent);width:95px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.stat{background:#0d1914;border:1px solid #1e3329;border-radius:8px;padding:6px 8px;min-width:0}.stat b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:var(--muted)}
+.inspector{font-size:10px;color:var(--muted);min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:800px){.app{padding:14px}.controls{gap:8px}.stage{min-height:320px}.stat b{font-size:17px}}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div><h1>PIXEL PHYSICS / RASTER FIELD LAB</h1><small>Project 02 · Continuous fields sampled on a pixel grid</small></div><span class="tag">WEBGL2 GPU SOLVER</span></header>
-<main class="stage" id="stage"><canvas id="view" aria-label="GPU raster fluid and thermal field simulation"></canvas><div class="hud"><span class="pill" id="fps">-- fps</span><span class="pill" id="grid">384 × 240 field</span><span class="pill" id="time">0.0 s</span><span class="pill" id="energy">field active</span></div></main>
+<header><div><h1>EMERGENT ECOLOGY</h1><small>Project 02 · Self-organising populations on a living raster</small></div><span class="tag">EVOLUTIONARY ECOSYSTEM</span></header>
+<main class="stage" id="stage"><canvas id="world" aria-label="Evolving ecosystem simulation"></canvas><div class="hud"><span class="pill" id="clock">day 0</span><span class="pill" id="fps">-- fps</span><span class="pill" id="lineage">generation 0</span></div></main>
 <section class="controls">
-<div class="row" id="tools">
-<button data-mode="dye" class="active">Dye</button><button data-mode="heat">Heat</button><button data-mode="push">Momentum</button><button data-mode="erase">Erase</button>
-<span class="grow"></span><label class="label">Brush <input id="brush" type="range" min="2" max="40" value="14"></label>
+<div class="stats">
+<div class="stat"><b id="plants">0</b><span>PRODUCERS</span></div>
+<div class="stat"><b id="grazers">0</b><span>GRAZERS</span></div>
+<div class="stat"><b id="hunters">0</b><span>PREDATORS</span></div>
+<div class="stat"><b id="decomposers">0</b><span>DECOMPOSERS</span></div>
+<div class="stat"><b id="diversity">0</b><span>LINEAGES</span></div>
 </div>
 <div class="row">
-<button id="run">Ⅱ Pause</button><button id="step">Step</button><button id="reset">Reset</button>
-<select id="preset" aria-label="Initial condition"><option value="vortex">Vortex pair</option><option value="plume">Thermal plume</option><option value="shear">Shear instability</option><option value="wave">Impulse response</option></select>
-<span class="grow"></span><label class="label">Solver <input id="iterations" type="range" min="4" max="24" value="12"></label>
+<button id="run">Ⅱ Pause</button><button id="reset">New world</button>
+<select id="worldPreset" aria-label="Ecosystem initial conditions"><option value="balanced">Balanced biome</option><option value="lush">Lush abundance</option><option value="scarcity">Resource scarcity</option><option value="predators">Predator pressure</option></select>
+<span class="grow"></span><label class="label">Time <input id="speed" type="range" min="1" max="5" value="2"></label>
 </div>
 <div class="row">
-<label class="label">View <select id="viewMode"><option value="dye">Dye + flow</option><option value="velocity">Velocity</option><option value="temperature">Temperature</option><option value="pressure">Pressure</option><option value="speed">Speed</option></select></label>
-<label class="label">Rate <input id="rate" type="range" min="1" max="4" value="2"></label>
-<span class="grow"></span><span class="label">Drag across the raster to inject a field disturbance.</span>
+<label class="label">Display <select id="display"><option value="ecosystem">Organisms + habitat</option><option value="nutrient">Nutrient field</option><option value="energy">Energy reserves</option><option value="territory">Lineage territories</option></select></label>
+<label class="label"><input id="trails" type="checkbox" checked> Movement trails</label>
+<span class="grow"></span><span class="label">Tap an organism to inspect its traits.</span>
 </div>
-<div class="statline"><span id="status">Initializing WebGL2 field solver…</span><span>Advection · pressure projection · buoyancy · diffusion</span></div>
+<div class="inspector" id="inspector">Populations emerge, compete, reproduce, mutate and die. No painting or manual spawning.</div>
 </section>
 </div>
 <script>
 (()=>{'use strict';
-const W=384,H=240,canvas=document.getElementById('view'),stage=document.getElementById('stage');
-const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
-const status=document.getElementById('status');
-if(!gl){status.textContent='WebGL2 unavailable on this browser.';return}
-const floatExt=gl.getExtension('EXT_color_buffer_float');
-if(!floatExt){status.textContent='This GPU cannot render floating-point simulation textures.';return}
-const linear=!!gl.getExtension('OES_texture_float_linear');
-const filter=linear?gl.LINEAR:gl.NEAREST;
-const vs=`#version 300 es
-precision highp float;
-out vec2 uv;
-void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.0-1.0,0,1);}`;
-const advectFS=`#version 300 es
-precision highp float;
-in vec2 uv;out vec4 outState;
-uniform sampler2D uState;uniform vec2 uTexel;uniform float uDt;uniform float uDissipation;uniform float uBuoyancy;
-void main(){
- vec4 s=texture(uState,uv);vec2 v=s.xy;
- vec2 back=clamp(uv-v*uDt*uTexel, uTexel, 1.0-uTexel);
- vec4 q=texture(uState,back);
- vec4 l=texture(uState,back-vec2(uTexel.x,0.0)),r=texture(uState,back+vec2(uTexel.x,0.0));
- vec4 b=texture(uState,back-vec2(0.0,uTexel.y)),t=texture(uState,back+vec2(0.0,uTexel.y));
- q.w+=(.25*(l.w+r.w+b.w+t.w)-q.w)*.018;
- q.z+=(.25*(l.z+r.z+b.z+t.z)-q.z)*.002;
- float buoy=(q.w-0.0)*uBuoyancy;
- q.xy+=vec2(0.0,buoy)*uDt;
- q.xy*=.997;q.z*=uDissipation;q.w*=.999;
- outState=q;
-}`;
-const splatFS=`#version 300 es
-precision highp float;
-in vec2 uv;out vec4 outState;
-uniform sampler2D uState;uniform vec2 uPoint;uniform vec2 uImpulse;uniform float uRadius;uniform float uAspect;uniform int uMode;uniform float uAmount;
-void main(){
- vec4 s=texture(uState,uv);vec2 d=(uv-uPoint)*vec2(uAspect,1.0);float w=exp(-dot(d,d)/(uRadius*uRadius));
- if(uMode==0)s.z=min(4.0,s.z+uAmount*w);
- else if(uMode==1)s.w=min(5.0,s.w+uAmount*w);
- else if(uMode==2)s.xy+=uImpulse*w;
- else {s.z*=1.0-w;s.w*=1.0-w;s.xy*=1.0-w;}
- outState=s;
-}`;
-const divFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 outD;
-uniform sampler2D uState;uniform vec2 uTexel;
-void main(){vec2 l=texture(uState,uv-vec2(uTexel.x,0)).xy,r=texture(uState,uv+vec2(uTexel.x,0)).xy;
-vec2 b=texture(uState,uv-vec2(0,uTexel.y)).xy,t=texture(uState,uv+vec2(0,uTexel.y)).xy;
-float d=.5*((r.x-l.x)+(t.y-b.y));outD=vec4(d,0,0,1);}`;
-const jacobiFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 outP;
-uniform sampler2D uPressure;uniform sampler2D uDivergence;uniform vec2 uTexel;
-void main(){float l=texture(uPressure,uv-vec2(uTexel.x,0)).r,r=texture(uPressure,uv+vec2(uTexel.x,0)).r;
-float b=texture(uPressure,uv-vec2(0,uTexel.y)).r,t=texture(uPressure,uv+vec2(0,uTexel.y)).r;
-float d=texture(uDivergence,uv).r;outP=vec4((l+r+b+t-d)*.25,0,0,1);}`;
-const projectFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 outState;
-uniform sampler2D uState;uniform sampler2D uPressure;uniform vec2 uTexel;
-void main(){vec4 s=texture(uState,uv);float l=texture(uPressure,uv-vec2(uTexel.x,0)).r,r=texture(uPressure,uv+vec2(uTexel.x,0)).r;
-float b=texture(uPressure,uv-vec2(0,uTexel.y)).r,t=texture(uPressure,uv+vec2(0,uTexel.y)).r;
-s.xy-=.5*vec2(r-l,t-b);s.xy=clamp(s.xy,vec2(-3.0),vec2(3.0));outState=s;}`;
-const displayFS=`#version 300 es
-precision highp float;in vec2 uv;out vec4 outColor;
-uniform sampler2D uState;uniform sampler2D uPressure;uniform int uView;
-vec3 palette(float x){x=clamp(x,0.0,1.0);return .5+.5*cos(6.28318*(x+vec3(0,.33,.67)));}
-void main(){vec4 s=texture(uState,uv);float sp=length(s.xy);vec3 c=vec3(.012,.02,.035);
-if(uView==0){float d=clamp(s.z,0.0,1.0);c=mix(c,vec3(.12,.72,.83),d);c+=palette(fract(atan(s.y,s.x)/6.28318))*.10*clamp(sp,0.0,1.0);c+=vec3(.8,.23,.035)*clamp(s.w*.24,0.0,1.0);}
-else if(uView==1)c=palette(fract(atan(s.y,s.x)/6.28318))*(.2+clamp(sp*.65,0.0,.8));
-else if(uView==2)c=mix(vec3(.03,.12,.55),vec3(1.0,.25,.025),clamp(s.w*.2,0.0,1.0));
-else if(uView==3){float p=texture(uPressure,uv).r;c=palette(.5+p*.035);}
-else c=palette(clamp(sp*.22,0.0,1.0));
-outColor=vec4(c,1);}`;
-function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
-function program(fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
-let advect,splat,divergence,jacobi,project,display;
-try{advect=program(advectFS);splat=program(splatFS);divergence=program(divFS);jacobi=program(jacobiFS);project=program(projectFS);display=program(displayFS)}catch(e){status.textContent='Shader compilation failed: '+e.message;return}
-const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-function texture(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,null);return t}
-function target(tex){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Float framebuffer incomplete');return f}
-let a=texture(),b=texture(),p=texture(),q=texture(),d=texture();
-let fa=target(a),fb=target(b),fp=target(p),fq=target(q),fd=target(d);
-const texel=[1/W,1/H];let read=a,write=b,readF=fa,writeF=fb,pressure=p,pressureOther=q,pressureF=fp,pressureOtherF=fq;
-function use(prog,framebuffer){gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.viewport(0,0,W,H);gl.useProgram(prog)}
-function bind(prog,name,tex,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(gl.getUniformLocation(prog,name),unit)}
-function initState(){for(const [t,f] of [[a,fa],[b,fb],[p,fp],[q,fq],[d,fd]]){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
- read=a;write=b;readF=fa;writeF=fb;pressure=p;pressureOther=q;pressureF=fp;pressureOtherF=fq;elapsed=0;
- const preset=document.getElementById('preset').value;
- const add=(x,y,mode,ix,iy,amount,radius)=>splatAt(x,y,mode,ix,iy,amount,radius);
- if(preset==='vortex'){add(.34,.5,2,1.8,1.1,1,.12);add(.66,.5,2,-1.8,-1.1,1,.12);add(.5,.5,0,0,0,.7,.22)}
- if(preset==='plume'){for(let x=.25;x<=.75;x+=.1)add(x,.13,1,0,0,4,.055);add(.5,.35,0,0,0,.4,.12)}
- if(preset==='shear'){add(.5,.32,2,2.2,0,1,.48);add(.5,.68,2,-2.2,0,1,.48);add(.5,.5,0,0,0,.5,.25)}
- if(preset==='wave'){add(.5,.5,2,0,2.8,1,.035);add(.5,.5,1,0,0,2,.045)}
- draw();
+const canvas=document.getElementById('world'),stage=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const W=480,H=300,NX=120,NY=75,CN=NX*NY;
+const field=new Float32Array(CN),fieldNext=new Float32Array(CN),detritus=new Float32Array(CN);
+let agents=[],plants=[],nextId=1,tick=0,rng=0x9e3779b9,running=true,speed=2,worldTime=0,selected=null;
+let buckets=[],cols=15,rows=10,cell=32,frames=0,lastFps=0,lastStats=0;
+const rand=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)/4294967296};
+const range=(a,b)=>a+rand()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist2=(a,b)=>{let x=a.x-b.x,y=a.y-b.y;return x*x+y*y};
+const wrap=(v,m)=>(v%m+m)%m;
+function fieldIndex(x,y){return clamp((y*NY|0),0,NY-1)*NX+clamp((x*NX/W|0),0,NX-1)}
+function newPlant(x,y,b=range(.45,1),gen=0){plants.push({id:nextId++,x:wrap(x,W),y:wrap(y,H),biomass:b,max:range(.8,1.35),age:0,seed:range(0,1),generation:gen,hue:range(92,138)})}
+function makeAgent(type,x,y,gen=0,parent=null){
+ const base=type==='grazer'?{speed:.72,size:2.5,vision:42,metabolism:.0038,efficiency:.8}:type==='hunter'?{speed:1.05,size:3.1,vision:72,metabolism:.006,efficiency:.72}:{speed:.48,size:1.8,vision:27,metabolism:.0025,efficiency:.9};
+ const mutate=(k,lo,hi)=>clamp((parent?parent[k]:base[k])*Math.exp(range(-.13,.13)),lo,hi);
+ const a={id:nextId++,type,x:wrap(x,W),y:wrap(y,H),vx:range(-.3,.3),vy:range(-.3,.3),energy:type==='decomposer'?range(.5,.85):range(.65,1.0),age:0,life:range(900,1800),generation:gen,parents:parent?[parent.id]:[],speed:mutate('speed',.25,1.8),size:mutate('size',1.4,5.5),vision:mutate('vision',18,115),metabolism:mutate('metabolism',.0014,.012),efficiency:mutate('efficiency',.45,1.25),hue:parent?wrap(parent.hue+range(-10,10),360):type==='grazer'?range(38,65):type==='hunter'?range(0,22):range(175,205),cooldown:range(0,90),lineage:parent?parent.lineage:nextId};
+ agents.push(a);return a;
 }
-function splatAt(x,y,mode,ix,iy,amount,radius){use(splat,writeF);bind(splat,'uState',read,0);gl.uniform2f(gl.getUniformLocation(splat,'uPoint'),x,y);gl.uniform2f(gl.getUniformLocation(splat,'uImpulse'),ix,iy);gl.uniform1f(gl.getUniformLocation(splat,'uRadius'),radius);gl.uniform1f(gl.getUniformLocation(splat,'uAspect'),W/H);gl.uniform1i(gl.getUniformLocation(splat,'uMode'),mode);gl.uniform1f(gl.getUniformLocation(splat,'uAmount'),amount);gl.drawArrays(gl.TRIANGLES,0,3);swapState()}
-function swapState(){[read,write]=[write,read];[readF,writeF]=[writeF,readF]}
-function tick(){use(advect,writeF);bind(advect,'uState',read,0);gl.uniform2f(gl.getUniformLocation(advect,'uTexel'),texel[0],texel[1]);gl.uniform1f(gl.getUniformLocation(advect,'uDt'),.85);gl.uniform1f(gl.getUniformLocation(advect,'uDissipation'),.999);gl.uniform1f(gl.getUniformLocation(advect,'uBuoyancy'),.0009);gl.drawArrays(gl.TRIANGLES,0,3);swapState();
- use(divergence,fd);bind(divergence,'uState',read,0);gl.uniform2f(gl.getUniformLocation(divergence,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);
- let n=+document.getElementById('iterations').value;
- for(let i=0;i<n;i++){use(jacobi,pressureOtherF);bind(jacobi,'uPressure',pressure,0);bind(jacobi,'uDivergence',d,1);gl.uniform2f(gl.getUniformLocation(jacobi,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);[pressure,pressureOther]=[pressureOther,pressure];[pressureF,pressureOtherF]=[pressureOtherF,pressureF]}
- use(project,writeF);bind(project,'uState',read,0);bind(project,'uPressure',pressure,1);gl.uniform2f(gl.getUniformLocation(project,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);swapState();elapsed+=1/60;
+function seedWorld(){
+ const preset=document.getElementById('worldPreset').value;
+ agents=[];plants=[];field.fill(preset==='scarcity'?.22:.55);fieldNext.fill(0);detritus.fill(.02);nextId=1;tick=0;worldTime=0;selected=null;rng=0x9e3779b9;
+ const plantCount=preset==='lush'?420:preset==='scarcity'?115:260;
+ for(let i=0;i<plantCount;i++){let x=range(0,W),y=range(0,H);newPlant(x,y,range(.35,1))}
+ const grazers=preset==='scarcity'?34: preset==='lush'?105:78;
+ const hunters=preset==='predators'?32: preset==='scarcity'?5:14;
+ for(let i=0;i<grazers;i++)makeAgent('grazer',range(0,W),range(0,H));
+ for(let i=0;i<hunters;i++)makeAgent('hunter',range(0,W),range(0,H));
+ for(let i=0;i<26;i++)makeAgent('decomposer',range(0,W),range(0,H));
+ draw();updateStats();
 }
-function draw(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(display);bind(display,'uState',read,0);bind(display,'uPressure',pressure,1);const modes={dye:0,velocity:1,temperature:2,pressure:3,speed:4};gl.uniform1i(gl.getUniformLocation(display,'uView'),modes[document.getElementById('viewMode').value]);gl.drawArrays(gl.TRIANGLES,0,3);document.getElementById('time').textContent=elapsed.toFixed(1)+' s'}
-let elapsed=0,running=true,rate=2,frames=0,lastFps=performance.now(),pointer=null,mode=0,brush=14;
-function resize(){const r=stage.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);canvas.width=Math.max(1,Math.floor(W*scale));canvas.height=Math.max(1,Math.floor(H*scale));canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
-function point(e){const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(r.bottom-e.clientY)/r.height]}
-function inject(pos,delta){const radius=brush/Math.min(W,H);splatAt(pos[0],pos[1],mode,delta[0]*W*.08,delta[1]*H*.08,mode===1?3:1,radius)}
-canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer=point(e);inject(pointer,[0,0])});
-canvas.addEventListener('pointermove',e=>{if(pointer){const now=point(e),delta=[now[0]-pointer[0],now[1]-pointer[1]];inject(now,delta);pointer=now}});
-for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>pointer=null);
-document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{const names={dye:0,heat:1,push:2,erase:3};mode=names[btn.dataset.mode];document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===btn))}));
-document.getElementById('brush').addEventListener('input',e=>brush=+e.target.value);
+function addToField(x,y,amount){const i=fieldIndex(x,y);detritus[i]=clamp(detritus[i]+amount,0,2)}
+function nearby(a,r,types){const out=[],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell),rr=Math.ceil(r/cell),r2=r*r;
+ for(let oy=-rr;oy<=rr;oy++)for(let ox=-rr;ox<=rr;ox++){const bx=wrap(cx+ox,cols),by=wrap(cy+oy,rows),bucket=buckets[by*cols+bx];if(!bucket)continue;for(const b of bucket){if(b===a||types&&!types.includes(b.type))continue;let dx=b.x-a.x,dy=b.y-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;if(dx*dx+dy*dy<r2)out.push([b,dx,dy])}}
+ return out;
+}
+function buildBuckets(){for(let i=0;i<buckets.length;i++)buckets[i].length=0;for(const a of agents){const x=clamp(a.x/cell|0,0,cols-1),y=clamp(a.y/cell|0,0,rows-1);buckets[y*cols+x].push(a)}}
+function updateField(){
+ for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const i=y*NX+x,l=y*NX+wrap(x-1,NX),r=y*NX+wrap(x+1,NX),u=wrap(y-1,NY)*NX+x,d=wrap(y+1,NY)*NX+x;
+  const nutrient=field[i],diff=(field[l]+field[r]+field[u]+field[d])*.25-nutrient;
+  fieldNext[i]=clamp(nutrient+diff*.10+.0009+detritus[i]*.006-.00012,0,1.5);
+  detritus[i]*=.997;
+ }
+ field.set(fieldNext);
+}
+function updatePlants(){
+ for(let i=plants.length-1;i>=0;i--){const p=plants[i],fi=fieldIndex(p.x,p.y);p.age++;const growth=Math.min(field[fi],.0045*(1-p.biomass/p.max));p.biomass+=growth;field[fi]=Math.max(0,field[fi]-growth*.8);
+  if(p.biomass<.035){if(rand()<.008){addToField(p.x,p.y,.04);plants.splice(i,1)}continue}
+  p.seed+=.0008*p.biomass;
+  if(p.seed>1&&plants.length<900){p.seed=0;const a=range(0,Math.PI*2),r=range(8,32);newPlant(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,p.biomass*.25,p.generation+1);p.biomass*=.96}
+ }
+}
+function nearestPlant(a){
+ let best=null,bd=a.vision*a.vision;for(const p of plants){if(p.biomass<.08)continue;let dx=p.x-a.x,dy=p.y-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[p,dx,dy]}}
+ return best;
+}
+function nearestCorpse(a){let best=null,bd=a.vision*a.vision;for(let y=0;y<NY;y+=2)for(let x=0;x<NX;x+=2){const i=y*NX+x;if(detritus[i]<.08)continue;const px=(x+.5)*W/NX,py=(y+.5)*H/NY;let dx=px-a.x,dy=py-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[px,py,dx,dy,i]}}return best}
+function die(a,index){addToField(a.x,a.y,.10+a.energy*.18);agents.splice(index,1);if(selected===a.id)selected=null}
+function reproduce(a){
+ const cost=.43;if(a.energy<.92||a.cooldown>0||agents.length>700)return false;
+ a.energy-=cost;a.cooldown=range(65,125);
+ const child=makeAgent(a.type,a.x+range(-5,5),a.y+range(-5,5),a.generation+1,a);
+ child.energy=.48;return true;
+}
+function updateAgent(a,index){
+ a.age++;a.cooldown=Math.max(0,a.cooldown-1);a.energy-=a.metabolism*(1+a.speed*.28+a.size*.08);
+ let tx=0,ty=0,food=false;
+ if(a.type==='grazer'){
+  const target=nearestPlant(a);if(target){const [p,dx,dy]=target,dist=Math.hypot(dx,dy)||1;tx+=dx/dist;ty+=dy/dist;if(dist<a.size+p.biomass*2+3&&p.biomass>.05){const bite=Math.min(.014*a.efficiency,p.biomass);p.biomass-=bite;a.energy+=bite*4.8;food=true}}
+  const threats=nearby(a,a.vision*.85,['hunter']);for(const [h,dx,dy] of threats){const d=Math.hypot(dx,dy)||1;tx-=dx/d*2.8;ty-=dy/d*2.8}
+ }else if(a.type==='hunter'){
+  const prey=nearby(a,a.vision,['grazer']);let target=null,bd=Infinity;for(const item of prey){const d=item[1]*item[1]+item[2]*item[2];if(d<bd){bd=d;target=item}}
+  if(target){const [g,dx,dy]=target,d=Math.sqrt(bd)||1;tx+=dx/d*1.3;ty+=dy/d*1.3;if(d<a.size+g.size+3){a.energy+=g.energy*.72+.24;addToField(g.x,g.y,.07);agents.splice(agents.indexOf(g),1);if(selected===g.id)selected=null}}
+  else {const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<7){const bite=Math.min(.006,detritus[i]);detritus[i]-=bite;a.energy+=bite*5}}}
+ }else{
+  const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<8){const bite=Math.min(.003,detritus[i]);detritus[i]-=bite;a.energy+=bite*7}}
+  else {const fi=fieldIndex(a.x,a.y);a.energy+=Math.min(.0009,field[fi]*.001);field[fi]*=.999}
+ }
+ // Short-range avoidance prevents bodies collapsing into a single point.
+ const crowd=nearby(a,a.size*4,['grazer','hunter','decomposer']);for(const [b,dx,dy] of crowd){const d2=dx*dx+dy*dy;if(d2>0&&d2<(a.size+b.size+2)**2){const d=Math.sqrt(d2);tx-=dx/d*.35;ty-=dy/d*.35}}
+ const mag=Math.hypot(tx,ty);if(mag>0){tx/=mag;ty/=mag}
+ const accel=.035*a.speed;a.vx=(a.vx+tx*accel)*.965;a.vy=(a.vy+ty*accel)*.965;
+ const vmax=a.speed*1.45,v=Math.hypot(a.vx,a.vy);if(v>vmax){a.vx=a.vx/v*vmax;a.vy=a.vy/v*vmax}
+ a.x=wrap(a.x+a.vx,W);a.y=wrap(a.y+a.vy,H);
+ if(a.energy>1.12)reproduce(a);
+ if(a.energy<=.035||a.age>a.life){die(a,index);return}
+}
+function step(){
+ updateField();updatePlants();buildBuckets();
+ for(let i=agents.length-1;i>=0;i--)updateAgent(agents[i],i);
+ // Decomposer births are tied to detritus availability, not an arbitrary population counter.
+ if(tick%90===0&&agents.length<680){let best=0,bi=0;for(let i=0;i<CN;i++){if(detritus[i]>best){best=detritus[i];bi=i}}if(best>.25)makeAgent('decomposer',(bi%NX+.5)*W/NX,(Math.floor(bi/NX)+.5)*H/NY)}
+ tick++;worldTime+=1/60;
+}
+function colorFor(a){if(a.type==='grazer')return 'hsl('+a.hue+' 68% 62%)';if(a.type==='hunter')return 'hsl('+a.hue+' 82% 60%)';return 'hsl('+a.hue+' 48% 68%)'}
+function draw(){
+ const mode=document.getElementById('display').value;ctx.fillStyle='#07110d';ctx.fillRect(0,0,W,H);
+ if(mode==='nutrient'||mode==='ecosystem'){
+  const cw=W/NX,ch=H/NY;for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const v=clamp(field[y*NX+x],0,1);if(mode==='nutrient'){const c=(v*180)|0;ctx.fillStyle='rgb('+Math.floor(c*.45)+','+c+','+Math.floor(c*.62)+')'}else{const c=(v*25)|0;ctx.fillStyle='rgb('+Math.floor(c*.35)+','+Math.floor(c*.9)+','+Math.floor(c*.48)+')'}ctx.fillRect(x*cw,y*ch,cw+.3,ch+.3)}
+ }
+ if(mode==='ecosystem'){
+  for(const p of plants){const r=1+p.biomass*2.4;ctx.fillStyle='hsla('+p.hue+' 65% 48% / .8)';ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}
+  if(document.getElementById('trails').checked){ctx.globalAlpha=.12;ctx.strokeStyle='#b6e9c1';ctx.lineWidth=.6;for(const a of agents){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-a.vx*5,a.y-a.vy*5);ctx.stroke()}ctx.globalAlpha=1}
+ }
+ if(mode==='energy'||mode==='territory'){
+  for(const p of plants){ctx.fillStyle='rgba(90,180,105,.25)';ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill()}
+ }
+ for(const a of agents){const r=a.size*(mode==='energy'?.7+.8*clamp(a.energy,0,1.4):1);ctx.fillStyle=mode==='energy'?'hsl('+clamp(a.energy/1.4,0,1)*120+' 75% 55%)':mode==='territory'?'hsl('+(a.lineage*47%360)+' 65% 58%)':colorFor(a);
+  ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.fill();
+  if(a.type==='hunter'){ctx.strokeStyle='#ffe1ce';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(a.x,a.y,r+1,0,Math.PI*2);ctx.stroke()}
+  if(selected===a.id){ctx.strokeStyle='#fff';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(a.x,a.y,r+4,0,Math.PI*2);ctx.stroke()}
+ }
+}
+function updateStats(){
+ let g=0,h=0,d=0,maxGen=0;const lineages=new Set();for(const a of agents){if(a.type==='grazer')g++;else if(a.type==='hunter')h++;else d++;maxGen=Math.max(maxGen,a.generation);lineages.add(a.lineage)}
+ document.getElementById('plants').textContent=plants.length;document.getElementById('grazers').textContent=g;document.getElementById('hunters').textContent=h;document.getElementById('decomposers').textContent=d;document.getElementById('diversity').textContent=lineages.size;document.getElementById('lineage').textContent='generation '+maxGen;document.getElementById('clock').textContent='day '+(worldTime/18|0);
+}
+function inspect(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;let best=null,bd=100;for(const a of agents){const d=dist2({x,y},a);if(d<bd){bd=d;best=a}}if(best){selected=best.id;document.getElementById('inspector').textContent=best.type.toUpperCase()+' #'+best.id+' · lineage '+best.lineage+' · gen '+best.generation+' · age '+best.age+' · energy '+best.energy.toFixed(2)+' · speed '+best.speed.toFixed(2)+' · size '+best.size.toFixed(1)+' · vision '+best.vision.toFixed(0)+' · metabolism '+best.metabolism.toFixed(4)}else{selected=null;document.getElementById('inspector').textContent='No organism selected. Populations evolve without manual spawning.'}draw()}
+canvas.addEventListener('pointerdown',e=>{inspect(e)});
+function resize(){const r=stage.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);canvas.width=W;canvas.height=H;canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
 document.getElementById('run').addEventListener('click',e=>{running=!running;e.target.textContent=running?'Ⅱ Pause':'▶ Run'});
-document.getElementById('step').addEventListener('click',()=>{if(!running){tick();draw()}});
-document.getElementById('reset').addEventListener('click',initState);
-document.getElementById('preset').addEventListener('change',initState);
-document.getElementById('viewMode').addEventListener('change',draw);
-document.getElementById('iterations').addEventListener('input',e=>document.getElementById('status').textContent='Pressure iterations: '+e.target.value);
-document.getElementById('rate').addEventListener('input',e=>rate=+e.target.value);
-let raf=0;
-function loop(now){if(running){for(let i=0;i<rate;i++)tick();draw()}frames++;if(now-lastFps>600){document.getElementById('fps').textContent=Math.round(frames*1000/(now-lastFps))+' fps';frames=0;lastFps=now}raf=requestAnimationFrame(loop)}
-try{gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);status.textContent='GPU fluid solver active · '+(linear?'linear float sampling':'nearest float sampling');new ResizeObserver(resize).observe(stage);initState();resize();raf=requestAnimationFrame(loop)}catch(e){status.textContent='GPU initialization failed: '+e.message}
+document.getElementById('reset').addEventListener('click',seedWorld);
+document.getElementById('worldPreset').addEventListener('change',seedWorld);
+document.getElementById('speed').addEventListener('input',e=>speed=+e.target.value);
+document.getElementById('display').addEventListener('change',draw);
+document.getElementById('trails').addEventListener('change',draw);
+function loop(now){if(running){for(let i=0;i<speed;i++)step();draw()}if(now-lastStats>500){updateStats();document.getElementById('fps').textContent=Math.round(frames*1000/Math.max(1,now-lastFps))+' fps';frames=0;lastStats=now;lastFps=now}else frames++;requestAnimationFrame(loop)}
+for(let i=0;i<cols*rows;i++)buckets.push([]);
+new ResizeObserver(resize).observe(stage);seedWorld();resize();requestAnimationFrame(loop);
 })();
 </script>
-</body></html>
+</body>
+</html>
