@@ -1,112 +1,116 @@
-# Pixel Physics · Simulation Workbench v0.2
+# Project 02 · Emergent Ecology Workbench v0.3
 
-**Project:** 02 · Pixel Physics  
-**Status:** GPU raster-field prototype implemented; browser/device validation pending  
-**Core premise:** The raster is the simulation domain. Each pixel is a sample of continuous physical fields, not a particle, tile or material parcel.
+**Status:** Autonomous organism ecology prototype implemented; runtime validation pending  
+**Model:** Agent-based evolutionary ecology coupled to a spatial nutrient/detritus field  
+**Core premise:** The world is an ecosystem. Organisms are autonomous individuals with energy budgets and heritable traits. Populations emerge from reproduction and differential survival, not manual spawning.
 
 ## 1. Experiment
 
-Build a touch-interactive 2D physical field whose state evolves across the entire raster. The first model couples fluid velocity, passive dye and temperature. Users inject local disturbances and inspect the resulting field evolution.
+Can a small set of ecological roles and local interactions produce persistent, changing populations?
 
-Success means that a momentum impulse creates a moving flow, dye is carried by that flow, counter-rotating vortices persist and interact, heat diffuses and drives buoyant motion, and the pressure projection suppresses divergent velocity.
+The first experiment includes primary production, herbivory, predation, decomposition, nutrient recycling, reproduction and heritable variation. The user observes the ecosystem and its individuals but does not paint resources or place organisms.
 
-## 2. Model selection
+## 2. Ecological roles
 
-| Decision | Selection | Reason |
+| Role | Behaviour | Energy/resource pathway |
 |---|---|---|
-| Model class | Eulerian raster field | State is attached to spatial samples, not moving objects |
-| Domain | 2D rectangular grid, 384 × 240 | Fixed simulation resolution independent of display size |
-| State | RGBA floating-point texture | Velocity x/y, dye density, temperature |
-| Fluid model | Incompressible-flow approximation | Advection plus pressure projection |
-| Advection | Semi-Lagrangian backtrace | Stable at useful interactive time steps |
-| Pressure | Jacobi iteration | Simple GPU-friendly Poisson solve |
-| Scalar transport | Advection plus local diffusion | Dye and thermal fields spread continuously |
-| Buoyancy | Temperature-coupled vertical acceleration | Hot regions rise in the field |
-| Execution | WebGL2 fragment-shader passes | State remains GPU-resident |
-| Input | Touch/mouse field injection | Directly applies scalar or momentum disturbances |
-| Rendering | Fullscreen raster shader | Colour visualizes selected physical fields |
+| Producers | Stationary plant colonies grow, compete for nutrients and disperse seeds | Nutrient field → plant biomass |
+| Grazers | Move toward plant biomass, consume it, avoid predators | Plant biomass → grazer energy |
+| Predators | Detect, pursue and consume grazers | Grazer energy → predator energy |
+| Decomposers | Seek detritus and consume it; also draw lightly on ambient nutrient | Detritus → decomposer energy and nutrient recycling |
 
-## 3. State and numerical passes
+Organism death deposits detritus into the field. Plant growth removes nutrients. Nutrients diffuse and slowly regenerate. The field therefore couples trophic activity to a spatially varying resource base.
 
-The primary state texture stores:
-- R: horizontal velocity.
-- G: vertical velocity.
-- B: passive dye density.
-- A: temperature.
+## 3. Individual state and evolution
 
-Per simulation tick:
-1. Semi-Lagrangian backtrace advects velocity, dye and temperature.
-2. Local neighbour averaging diffuses dye and temperature.
-3. Temperature adds a buoyancy force to vertical velocity.
-4. A divergence pass estimates local velocity divergence.
-5. Jacobi iterations solve an approximate pressure Poisson equation.
-6. A projection pass subtracts the pressure gradient from velocity.
-7. A display pass maps dye, velocity, temperature, pressure or speed to colour.
+Each mobile organism stores:
+- Position and velocity.
+- Energy reserve, age and lifespan.
+- Species role.
+- Heritable traits: speed, body size, vision, metabolism and feeding efficiency.
+- Lineage identity and generation.
 
-The state is held in floating-point GPU textures and ping-ponged between passes. CPU work is limited to scheduling, input and UI. The renderer draws the raster directly; it does not draw individual simulated particles.
+Offspring inherit parental traits with bounded multiplicative mutation. Reproduction requires sufficient energy and a cooldown. Individuals with poor resource acquisition or high metabolic costs are more likely to die before reproducing. This creates selection pressure on the inherited traits.
 
-## 4. Interventions and initial conditions
+This is mutation and selection within fixed ecological roles. It is not yet open-ended speciation, sexual recombination or a sophisticated genome/neural controller.
 
-- **Dye:** injects a passive scalar.
-- **Heat:** injects thermal energy.
-- **Momentum:** injects a local velocity impulse based on pointer movement.
-- **Erase:** damps all local state channels.
-- **Vortex pair:** opposing momentum impulses with a dye tracer.
-- **Thermal plume:** hot bands that rise through buoyancy.
-- **Shear:** opposing horizontal flow regions.
-- **Pressure impulse:** an initial upward momentum and heat disturbance.
+## 4. Environmental raster
 
-## 5. Workbench primitive selection
+The world includes a 120 × 75 nutrient/detritus field coupled to a 480 × 300 continuous display domain:
+- Nutrients diffuse between neighbouring samples and regenerate slowly.
+- Producers consume local nutrients as they grow.
+- Plant biomass is depleted by grazing.
+- Death contributes detritus.
+- Decomposers consume detritus and return recycled resources to the ecosystem.
+
+The raster is an environmental resource field, not a falling-sand grid or a fluid-only visualisation. Organisms are distinct moving agents rendered over the habitat.
+
+## 5. Simulation architecture
+
+- Fixed-size 2D toroidal world.
+- Agent arrays for mobile organisms and plant colonies.
+- Spatial buckets for nearby-organism interactions.
+- Local sensing and steering toward food/prey, plus threat avoidance.
+- Per-tick resource, energy, age and reproduction updates.
+- Canvas rendering for habitat, organisms, movement trails and observation modes.
+
+The current prototype is CPU-driven. GPU migration is not the priority until the ecology produces stable, inspectable behaviour and the simulation bottlenecks are measured.
+
+## 6. User interaction
+
+- Pause/resume and new-world reset.
+- Balanced, lush, scarcity and predator-pressure starting conditions.
+- Simulation speed control.
+- Habitat, nutrient, energy and lineage display modes.
+- Tap an organism to inspect its traits, lineage, generation, age and energy.
+
+There are deliberately no brushes, paint tools or manual organism-spawn controls. Initial populations are generated by the scenario and all subsequent births are produced by the simulation.
+
+## 7. Workbench primitive selection
 
 | Primitive | Selection | Scope |
 |---|---|---|
-| Configuration & Parameters | Required | Grid, solver iterations, rate and brush size |
-| Camera & Interaction | Minimal | Fixed raster view; touch/mouse injection |
-| Simulation State & Timeline | Required | Pause, step, reset, initial conditions |
-| World & Procedural Generation | Minimal | Analytic field initial conditions |
-| Spatial & Field Systems | Core | Velocity, dye, temperature, divergence and pressure fields |
-| Computation, Dynamics & Rendering | Core | GPU advection, diffusion, pressure solve, projection and raster display |
-| Entities & Populations | Not selected | No individual agents or particles |
-| Behaviour & Intelligence | Not selected | No autonomous agents |
-| Perception, Learning & Memory | Not selected | Not applicable |
-| Evolution, Genetics & Development | Not selected | Not applicable |
-| Environment, Resources & Rules | Required | Buoyancy, scalar diffusion and domain boundaries |
-| Observation & Analytics | Minimal | Frame rate, elapsed simulation time and solver settings |
-| Experimentation & Optimization | Required | Initial conditions, iteration count and rate |
-| Diagnostics & Validation | Required | Shader compilation, framebuffer completeness and numerical stability |
-| Statistics & Uncertainty | Deferred | Field distributions and convergence metrics |
-| Causal Analysis | Deferred | Controlled force and parameter interventions |
-| Comparative Analysis & Emergence | Deferred | Solver and resolution comparisons |
+| Configuration & Parameters | Required | Initial conditions, speed, trait ranges and resource settings |
+| Camera & Interaction | Minimal | Fixed world view; tap-to-inspect |
+| Simulation State & Timeline | Required | Pause, reset, fixed-step progression |
+| World & Procedural Generation | Required | Seeded initial habitat and populations |
+| Spatial & Field Systems | Core | Nutrient and detritus raster, diffusion and spatial buckets |
+| Computation, Dynamics & Rendering | Required | Agent movement, energy updates and habitat rendering |
+| Entities & Populations | Core | Plants, grazers, predators and decomposers |
+| Behaviour & Intelligence | Required | Foraging, threat avoidance, pursuit and reproduction |
+| Perception, Learning & Memory | Minimal | Local sensing and individual state |
+| Evolution, Genetics & Development | Core | Inheritance, mutation, selection and lineage tracking |
+| Interaction, Communication & Relationships | Required | Herbivory, predation, competition and decomposition |
+| Environment, Resources & Rules | Core | Nutrient growth, energy budgets and detritus recycling |
+| Observation & Analytics | Required | Population counts, generations, lineages and individual inspection |
+| Experimentation & Optimization | Required | Scenario comparison, fixed seed and speed control |
+| Diagnostics & Validation | Required | Population bounds, finite state, resource and energy accounting |
+| Statistics & Uncertainty | Deferred | Trait distributions and population variance |
+| Causal Analysis | Deferred | Controlled interventions and selection-pressure experiments |
+| Comparative Analysis & Emergence | Deferred | Long-run lineage and ecosystem comparisons |
 
-## 6. Known limitations
+## 8. Known limitations
 
-- This is a compact educational fluid solver, not validated CFD.
-- The pressure solve uses a fixed-count Jacobi iteration. Residual and convergence are not yet measured.
-- Boundary handling currently relies on clamped texture sampling; explicit no-slip/free-slip wall conditions are not yet implemented.
-- The model has no calibrated physical units or adaptive timestep.
-- Temperature is a scalar with simplified diffusion and buoyancy coupling, not a complete thermodynamic model.
-- No obstacles, multi-phase fluids, surface tension, or strict energy conservation are implemented.
-- WebGL2 plus `EXT_color_buffer_float` is required. Actual Android GPU frame time and shader compatibility still need device testing.
+- Ecological energy budgets are heuristic and not yet audited for conservation.
+- Movement and sensing are simplified; no complex neural controllers or memory-based behaviour.
+- Species roles are fixed; no open-ended speciation or hybridisation yet.
+- Predation and decomposition are local approximations.
+- Boundaries wrap around the world.
+- Initial populations and resource distributions are scenario-seeded.
+- Long-run stability, mobile-device frame rate and population collapse/recovery behaviour need empirical tests.
 
-## 7. Validation plan
+## 9. Validation plan
 
-1. Confirm all shaders compile and all floating-point framebuffers are complete.
-2. Verify the fullscreen triangle covers the entire raster.
-3. Confirm a momentum impulse creates a velocity field and persists after pointer release.
-4. Confirm dye is advected by the velocity field rather than falling or swapping cells.
-5. Confirm a hot plume diffuses and rises relative to the ambient field.
-6. Confirm pressure projection reduces measured divergence as iteration count increases.
-7. Confirm pause freezes the field and one step advances exactly one simulation tick.
-8. Profile 384 × 240 on target mobile hardware at several pressure iteration counts.
-9. Test both float-linear and nearest-sampling fallback paths.
+1. Confirm each initial scenario creates the intended producer and consumer populations.
+2. Confirm plants grow when nutrient is available and seed colonies spread.
+3. Confirm grazers consume plant biomass and lose energy without food.
+4. Confirm predators pursue and consume grazers.
+5. Confirm decomposers consume detritus and detritus enters the field after death.
+6. Confirm reproduction requires energy and offspring inherit mutated traits.
+7. Confirm population changes arise from births and deaths, not a target-population controller.
+8. Run long seeded trials to measure extinction, boom-bust cycles and lineage persistence.
+9. Profile the target mobile browser at increasing population sizes.
 
-## 8. Next milestones
+## 10. Workbench outcome
 
-- **P2-M1:** GPU-resident velocity/dye/temperature raster and pressure-projection loop. Implemented in the current prototype; browser/device validation remains.
-- **P2-M2:** Explicit boundary conditions, pressure residual diagnostics, vorticity confinement and more robust thermal transport.
-- **P2-M3:** Obstacle masks, alternate fluid boundary configurations and controlled experiments.
-- **P2-M4:** Resolution scaling and Android GPU profiling; optimize only against measured bottlenecks.
-
-## 9. Workbench outcome
-
-Project 02 is now a raster-field simulation. The falling-sand cellular material model has been replaced. Project 01 remains untouched. The implementation is a real GPU field solver prototype, but deployment success must not be confused with browser or device validation.
+Project 02 is now an autonomous ecology prototype. The prior raster-fluid and falling-sand experiments are no longer the active simulation. The new model seeds an ecosystem and lets organisms spawn, evolve and interact. It is an exploratory model whose ecological stability and quantitative validity still require testing.
