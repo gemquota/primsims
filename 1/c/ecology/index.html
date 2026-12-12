@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07100e">
+<title>Pixel Physics · Emergent Ecology</title>
+<style>
+:root{color-scheme:dark;--bg:#07100e;--panel:#101d19;--line:#2b4439;--ink:#e5f3e9;--muted:#91a99a;--accent:#9be6a9}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+.app{height:100dvh;max-width:1500px;margin:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;min-height:36px}
+h1{font-size:16px;letter-spacing:.08em;margin:0}small,.muted,.label{color:var(--muted)}small{font-size:11px}.tag{font-size:10px;color:var(--accent);border:1px solid #315344;border-radius:20px;padding:4px 8px}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#030907;touch-action:pan-y}
+canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.hud{position:absolute;left:9px;top:9px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.pill{background:#09130fe8;border:1px solid #263c31;border-radius:20px;padding:5px 8px;font-size:10px;color:#d1e5d5}
+.controls{display:flex;flex-direction:column;gap:6px}button,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;min-height:35px;touch-action:manipulation}
+button.active{border-color:var(--accent);background:#183426;color:#caffd1}button:active{transform:scale(.98)}select{padding:7px}.grow{flex:1}.label{font-size:11px;display:flex;align-items:center;gap:5px}input[type=range]{accent-color:var(--accent);width:95px}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.stat{background:#0d1914;border:1px solid #1e3329;border-radius:8px;padding:6px 8px;min-width:0}.stat b{display:block;font-size:15px;font-variant-numeric:tabular-nums}.stat span{font-size:9px;color:var(--muted)}
+.inspector{font-size:10px;color:var(--muted);min-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:800px){.app{padding:14px}.controls{gap:8px}.stage{min-height:320px}.stat b{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>EMERGENT ECOLOGY</h1><small>Project 02 · Self-organising populations on a living raster</small></div><span class="tag">EVOLUTIONARY ECOSYSTEM</span></header>
+<main class="stage" id="stage"><canvas id="world" aria-label="Evolving ecosystem simulation"></canvas><div class="hud"><span class="pill" id="clock">day 0</span><span class="pill" id="fps">-- fps</span><span class="pill" id="lineage">generation 0</span></div></main>
+<section class="controls">
+<div class="stats">
+<div class="stat"><b id="plants">0</b><span>PRODUCERS</span></div>
+<div class="stat"><b id="grazers">0</b><span>GRAZERS</span></div>
+<div class="stat"><b id="hunters">0</b><span>PREDATORS</span></div>
+<div class="stat"><b id="decomposers">0</b><span>DECOMPOSERS</span></div>
+<div class="stat"><b id="diversity">0</b><span>LINEAGES</span></div>
+</div>
+<div class="row">
+<button id="run">Ⅱ Pause</button><button id="reset">New world</button>
+<select id="worldPreset" aria-label="Ecosystem initial conditions"><option value="balanced">Balanced biome</option><option value="lush">Lush abundance</option><option value="scarcity">Resource scarcity</option><option value="predators">Predator pressure</option></select>
+<span class="grow"></span><label class="label">Time <input id="speed" type="range" min="1" max="5" value="2"></label>
+</div>
+<div class="row">
+<label class="label">Display <select id="display"><option value="ecosystem">Organisms + habitat</option><option value="nutrient">Nutrient field</option><option value="energy">Energy reserves</option><option value="territory">Lineage territories</option></select></label>
+<label class="label"><input id="trails" type="checkbox" checked> Movement trails</label>
+<span class="grow"></span><span class="label">Tap an organism to inspect its traits.</span>
+</div>
+<div class="inspector" id="inspector">Populations emerge, compete, reproduce, mutate and die. No painting or manual spawning.</div>
+</section>
+</div>
+<script>
+(()=>{'use strict';
+const canvas=document.getElementById('world'),stage=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:false});
+const W=480,H=300,NX=120,NY=75,CN=NX*NY;
+const field=new Float32Array(CN),fieldNext=new Float32Array(CN),detritus=new Float32Array(CN);
+let agents=[],plants=[],nextId=1,tick=0,rng=0x9e3779b9,running=true,speed=2,worldTime=0,selected=null;
+let buckets=[],cols=15,rows=10,cell=32,frames=0,lastFps=0,lastStats=0;
+const rand=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)/4294967296};
+const range=(a,b)=>a+rand()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist2=(a,b)=>{let x=a.x-b.x,y=a.y-b.y;return x*x+y*y};
+const wrap=(v,m)=>(v%m+m)%m;
+function fieldIndex(x,y){return clamp((y*NY|0),0,NY-1)*NX+clamp((x*NX/W|0),0,NX-1)}
+function newPlant(x,y,b=range(.45,1),gen=0){plants.push({id:nextId++,x:wrap(x,W),y:wrap(y,H),biomass:b,max:range(.8,1.35),age:0,seed:range(0,1),generation:gen,hue:range(92,138)})}
+function makeAgent(type,x,y,gen=0,parent=null){
+ const base=type==='grazer'?{speed:.72,size:2.5,vision:42,metabolism:.0038,efficiency:.8}:type==='hunter'?{speed:1.05,size:3.1,vision:72,metabolism:.006,efficiency:.72}:{speed:.48,size:1.8,vision:27,metabolism:.0025,efficiency:.9};
+ const mutate=(k,lo,hi)=>clamp((parent?parent[k]:base[k])*Math.exp(range(-.13,.13)),lo,hi);
+ const a={id:nextId++,type,x:wrap(x,W),y:wrap(y,H),vx:range(-.3,.3),vy:range(-.3,.3),energy:type==='decomposer'?range(.5,.85):range(.65,1.0),age:0,life:range(900,1800),generation:gen,parents:parent?[parent.id]:[],speed:mutate('speed',.25,1.8),size:mutate('size',1.4,5.5),vision:mutate('vision',18,115),metabolism:mutate('metabolism',.0014,.012),efficiency:mutate('efficiency',.45,1.25),hue:parent?wrap(parent.hue+range(-10,10),360):type==='grazer'?range(38,65):type==='hunter'?range(0,22):range(175,205),cooldown:range(0,90),lineage:parent?parent.lineage:nextId};
+ agents.push(a);return a;
+}
+function seedWorld(){
+ const preset=document.getElementById('worldPreset').value;
+ agents=[];plants=[];field.fill(preset==='scarcity'?.22:.55);fieldNext.fill(0);detritus.fill(.02);nextId=1;tick=0;worldTime=0;selected=null;rng=0x9e3779b9;
+ const plantCount=preset==='lush'?420:preset==='scarcity'?115:260;
+ for(let i=0;i<plantCount;i++){let x=range(0,W),y=range(0,H);newPlant(x,y,range(.35,1))}
+ const grazers=preset==='scarcity'?34: preset==='lush'?105:78;
+ const hunters=preset==='predators'?32: preset==='scarcity'?5:14;
+ for(let i=0;i<grazers;i++)makeAgent('grazer',range(0,W),range(0,H));
+ for(let i=0;i<hunters;i++)makeAgent('hunter',range(0,W),range(0,H));
+ for(let i=0;i<26;i++)makeAgent('decomposer',range(0,W),range(0,H));
+ draw();updateStats();
+}
+function addToField(x,y,amount){const i=fieldIndex(x,y);detritus[i]=clamp(detritus[i]+amount,0,2)}
+function nearby(a,r,types){const out=[],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell),rr=Math.ceil(r/cell),r2=r*r;
+ for(let oy=-rr;oy<=rr;oy++)for(let ox=-rr;ox<=rr;ox++){const bx=wrap(cx+ox,cols),by=wrap(cy+oy,rows),bucket=buckets[by*cols+bx];if(!bucket)continue;for(const b of bucket){if(b===a||types&&!types.includes(b.type))continue;let dx=b.x-a.x,dy=b.y-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;if(dx*dx+dy*dy<r2)out.push([b,dx,dy])}}
+ return out;
+}
+function buildBuckets(){for(let i=0;i<buckets.length;i++)buckets[i].length=0;for(const a of agents){const x=clamp(a.x/cell|0,0,cols-1),y=clamp(a.y/cell|0,0,rows-1);buckets[y*cols+x].push(a)}}
+function updateField(){
+ for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const i=y*NX+x,l=y*NX+wrap(x-1,NX),r=y*NX+wrap(x+1,NX),u=wrap(y-1,NY)*NX+x,d=wrap(y+1,NY)*NX+x;
+  const nutrient=field[i],diff=(field[l]+field[r]+field[u]+field[d])*.25-nutrient;
+  fieldNext[i]=clamp(nutrient+diff*.10+.0009+detritus[i]*.006-.00012,0,1.5);
+  detritus[i]*=.997;
+ }
+ field.set(fieldNext);
+}
+function updatePlants(){
+ for(let i=plants.length-1;i>=0;i--){const p=plants[i],fi=fieldIndex(p.x,p.y);p.age++;const growth=Math.min(field[fi],.0045*(1-p.biomass/p.max));p.biomass+=growth;field[fi]=Math.max(0,field[fi]-growth*.8);
+  if(p.biomass<.035){if(rand()<.008){addToField(p.x,p.y,.04);plants.splice(i,1)}continue}
+  p.seed+=.0008*p.biomass;
+  if(p.seed>1&&plants.length<900){p.seed=0;const a=range(0,Math.PI*2),r=range(8,32);newPlant(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,p.biomass*.25,p.generation+1);p.biomass*=.96}
+ }
+}
+function nearestPlant(a){
+ let best=null,bd=a.vision*a.vision;for(const p of plants){if(p.biomass<.08)continue;let dx=p.x-a.x,dy=p.y-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[p,dx,dy]}}
+ return best;
+}
+function nearestCorpse(a){let best=null,bd=a.vision*a.vision;for(let y=0;y<NY;y+=2)for(let x=0;x<NX;x+=2){const i=y*NX+x;if(detritus[i]<.08)continue;const px=(x+.5)*W/NX,py=(y+.5)*H/NY;let dx=px-a.x,dy=py-a.y;if(dx>W/2)dx-=W;if(dx< -W/2)dx+=W;if(dy>H/2)dy-=H;if(dy< -H/2)dy+=H;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[px,py,dx,dy,i]}}return best}
+function die(a,index){addToField(a.x,a.y,.10+a.energy*.18);agents.splice(index,1);if(selected===a.id)selected=null}
+function reproduce(a){
+ const cost=.43;if(a.energy<.92||a.cooldown>0||agents.length>700)return false;
+ a.energy-=cost;a.cooldown=range(65,125);
+ const child=makeAgent(a.type,a.x+range(-5,5),a.y+range(-5,5),a.generation+1,a);
+ child.energy=.48;return true;
+}
+function updateAgent(a,index){
+ a.age++;a.cooldown=Math.max(0,a.cooldown-1);a.energy-=a.metabolism*(1+a.speed*.28+a.size*.08);
+ let tx=0,ty=0,food=false;
+ if(a.type==='grazer'){
+  const target=nearestPlant(a);if(target){const [p,dx,dy]=target,dist=Math.hypot(dx,dy)||1;tx+=dx/dist;ty+=dy/dist;if(dist<a.size+p.biomass*2+3&&p.biomass>.05){const bite=Math.min(.014*a.efficiency,p.biomass);p.biomass-=bite;a.energy+=bite*4.8;food=true}}
+  const threats=nearby(a,a.vision*.85,['hunter']);for(const [h,dx,dy] of threats){const d=Math.hypot(dx,dy)||1;tx-=dx/d*2.8;ty-=dy/d*2.8}
+ }else if(a.type==='hunter'){
+  const prey=nearby(a,a.vision,['grazer']);let target=null,bd=Infinity;for(const item of prey){const d=item[1]*item[1]+item[2]*item[2];if(d<bd){bd=d;target=item}}
+  if(target){const [g,dx,dy]=target,d=Math.sqrt(bd)||1;tx+=dx/d*1.3;ty+=dy/d*1.3;if(d<a.size+g.size+3){a.energy+=g.energy*.72+.24;addToField(g.x,g.y,.07);g.energy=-1;if(selected===g.id)selected=null}}
+  else {const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<7){const bite=Math.min(.006,detritus[i]);detritus[i]-=bite;a.energy+=bite*5}}}
+ }else{
+  const n=nearestCorpse(a);if(n){const [x,y,dx,dy,i]=n,d=Math.hypot(dx,dy)||1;tx+=dx/d;ty+=dy/d;if(d<8){const bite=Math.min(.003,detritus[i]);detritus[i]-=bite;a.energy+=bite*7}}
+  else {const fi=fieldIndex(a.x,a.y);a.energy+=Math.min(.0009,field[fi]*.001);field[fi]*=.999}
+ }
+ // Short-range avoidance prevents bodies collapsing into a single point.
+ const crowd=nearby(a,a.size*4,['grazer','hunter','decomposer']);for(const [b,dx,dy] of crowd){const d2=dx*dx+dy*dy;if(d2>0&&d2<(a.size+b.size+2)**2){const d=Math.sqrt(d2);tx-=dx/d*.35;ty-=dy/d*.35}}
+ const mag=Math.hypot(tx,ty);if(mag>0){tx/=mag;ty/=mag}
+ const accel=.035*a.speed;a.vx=(a.vx+tx*accel)*.965;a.vy=(a.vy+ty*accel)*.965;
+ const vmax=a.speed*1.45,v=Math.hypot(a.vx,a.vy);if(v>vmax){a.vx=a.vx/v*vmax;a.vy=a.vy/v*vmax}
+ a.x=wrap(a.x+a.vx,W);a.y=wrap(a.y+a.vy,H);
+ if(a.energy>1.12)reproduce(a);
+ if(a.energy<=.035||a.age>a.life){die(a,index);return}
+}
+function step(){
+ updateField();updatePlants();buildBuckets();
+ for(let i=agents.length-1;i>=0;i--)updateAgent(agents[i],i);
+ for(let i=agents.length-1;i>=0;i--)if(agents[i].energy<=0)die(agents[i],i);
+ // Decomposer births are tied to detritus availability, not an arbitrary population counter.
+ if(tick%90===0&&agents.length<680){let best=0,bi=0;for(let i=0;i<CN;i++){if(detritus[i]>best){best=detritus[i];bi=i}}if(best>.25)makeAgent('decomposer',(bi%NX+.5)*W/NX,(Math.floor(bi/NX)+.5)*H/NY)}
+ tick++;worldTime+=1/60;
+}
+function colorFor(a){if(a.type==='grazer')return 'hsl('+a.hue+' 68% 62%)';if(a.type==='hunter')return 'hsl('+a.hue+' 82% 60%)';return 'hsl('+a.hue+' 48% 68%)'}
+function draw(){
+ const mode=document.getElementById('display').value;ctx.fillStyle='#07110d';ctx.fillRect(0,0,W,H);
+ if(mode==='nutrient'||mode==='ecosystem'){
+  const cw=W/NX,ch=H/NY;for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){const v=clamp(field[y*NX+x],0,1);if(mode==='nutrient'){const c=(v*180)|0;ctx.fillStyle='rgb('+Math.floor(c*.45)+','+c+','+Math.floor(c*.62)+')'}else{const c=(v*25)|0;ctx.fillStyle='rgb('+Math.floor(c*.35)+','+Math.floor(c*.9)+','+Math.floor(c*.48)+')'}ctx.fillRect(x*cw,y*ch,cw+.3,ch+.3)}
+ }
+ if(mode==='ecosystem'){
+  for(const p of plants){const r=1+p.biomass*2.4;ctx.fillStyle='hsla('+p.hue+' 65% 48% / .8)';ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill()}
+  if(document.getElementById('trails').checked){ctx.globalAlpha=.12;ctx.strokeStyle='#b6e9c1';ctx.lineWidth=.6;for(const a of agents){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x-a.vx*5,a.y-a.vy*5);ctx.stroke()}ctx.globalAlpha=1}
+ }
+ if(mode==='energy'||mode==='territory'){
+  for(const p of plants){ctx.fillStyle='rgba(90,180,105,.25)';ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill()}
+ }
+ for(const a of agents){const r=a.size*(mode==='energy'?.7+.8*clamp(a.energy,0,1.4):1);ctx.fillStyle=mode==='energy'?'hsl('+clamp(a.energy/1.4,0,1)*120+' 75% 55%)':mode==='territory'?'hsl('+(a.lineage*47%360)+' 65% 58%)':colorFor(a);
+  ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.fill();
+  if(a.type==='hunter'){ctx.strokeStyle='#ffe1ce';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(a.x,a.y,r+1,0,Math.PI*2);ctx.stroke()}
+  if(selected===a.id){ctx.strokeStyle='#fff';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(a.x,a.y,r+4,0,Math.PI*2);ctx.stroke()}
+ }
+}
+function updateStats(){
+ let g=0,h=0,d=0,maxGen=0;const lineages=new Set();for(const a of agents){if(a.type==='grazer')g++;else if(a.type==='hunter')h++;else d++;maxGen=Math.max(maxGen,a.generation);lineages.add(a.lineage)}
+ document.getElementById('plants').textContent=plants.length;document.getElementById('grazers').textContent=g;document.getElementById('hunters').textContent=h;document.getElementById('decomposers').textContent=d;document.getElementById('diversity').textContent=lineages.size;document.getElementById('lineage').textContent='generation '+maxGen;document.getElementById('clock').textContent='day '+(worldTime/18|0);
+}
+function inspect(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;let best=null,bd=100;for(const a of agents){const d=dist2({x,y},a);if(d<bd){bd=d;best=a}}if(best){selected=best.id;document.getElementById('inspector').textContent=best.type.toUpperCase()+' #'+best.id+' · lineage '+best.lineage+' · gen '+best.generation+' · age '+best.age+' · energy '+best.energy.toFixed(2)+' · speed '+best.speed.toFixed(2)+' · size '+best.size.toFixed(1)+' · vision '+best.vision.toFixed(0)+' · metabolism '+best.metabolism.toFixed(4)}else{selected=null;document.getElementById('inspector').textContent='No organism selected. Populations evolve without manual spawning.'}draw()}
+canvas.addEventListener('pointerdown',e=>{inspect(e)});
+function resize(){const r=stage.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);canvas.width=W;canvas.height=H;canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
+document.getElementById('run').addEventListener('click',e=>{running=!running;e.target.textContent=running?'Ⅱ Pause':'▶ Run'});
+document.getElementById('reset').addEventListener('click',seedWorld);
+document.getElementById('worldPreset').addEventListener('change',seedWorld);
+document.getElementById('speed').addEventListener('input',e=>speed=+e.target.value);
+document.getElementById('display').addEventListener('change',draw);
+document.getElementById('trails').addEventListener('change',draw);
+function loop(now){if(running){for(let i=0;i<speed;i++)step();draw()}if(now-lastStats>500){updateStats();document.getElementById('fps').textContent=Math.round(frames*1000/Math.max(1,now-lastFps))+' fps';frames=0;lastStats=now;lastFps=now}else frames++;requestAnimationFrame(loop)}
+for(let i=0;i<cols*rows;i++)buckets.push([]);
+new ResizeObserver(resize).observe(stage);seedWorld();resize();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
