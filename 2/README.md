@@ -1,38 +1,39 @@
-# Project 02 · Pixel Physics
+# Project 02 · Emergent Ecology
 
-**Status:** GPU raster-field prototype deployed for browser testing  
-**Model:** 2D Eulerian raster simulation  
-**Principle:** Every raster sample stores continuous field values. Pixels are samples of the simulated medium, not particles or material tiles.
+**Status:** Autonomous ecology prototype  
+**Model:** Agent-based evolutionary ecosystem coupled to a spatial nutrient raster  
+**Principle:** Organisms spawn, forage, compete, reproduce, mutate and die without manual placement or painting.
 
-[**Launch Pixel Physics →**](sim/)
+[**Launch Emergent Ecology →**](sim/)
 
-## What it simulates
+## Ecosystem
 
-The primary state is a four-channel floating-point field stored in GPU textures:
+- **Producers:** stationary plant colonies grow from the nutrient field, spread by seed dispersal and compete for local resources.
+- **Grazers:** autonomous herbivores seek plant biomass, consume it, evade predators and reproduce when energy reserves permit.
+- **Predators:** hunters track and pursue grazers, convert prey energy into their own reserves, and reproduce when successful.
+- **Decomposers:** consume detritus and recycle nutrients back into the environmental field.
+- **Environment:** a continuous nutrient raster diffuses, regenerates slowly, is depleted by plant growth and receives recycled detritus.
 
-- **Velocity (x/y):** a 2D flow field.
-- **Dye density:** a passive scalar advected by the flow.
-- **Temperature:** a scalar field that diffuses and drives buoyant motion.
+Organism traits are inherited with mutation: speed, size, vision, metabolism, and feeding efficiency. Energy balance and lifespan determine survival. Reproduction is conditional on energy reserves, so population growth is constrained by resource availability rather than a scripted population counter.
 
-Each frame runs GPU passes for semi-Lagrangian advection, scalar diffusion, divergence estimation, iterative pressure solving and velocity projection. This produces an approximately incompressible flow field with visible vortices, shear and thermal plumes. User input injects dye, heat or momentum directly into the field.
+## Controls and observation
 
-## Controls
+- Pause/resume and start a new seeded world.
+- Choose balanced, lush, scarcity or predator-pressure initial conditions.
+- Change simulation rate.
+- Inspect nutrient, energy or lineage visualisations.
+- Tap an organism to inspect its lineage, generation, age and heritable traits.
 
-- Drag to inject dye, heat, momentum or erase local field values.
-- Pause, single-step, reset and choose initial conditions.
-- Change pressure-solver iterations and simulation rate.
-- Inspect dye, velocity direction, temperature, pressure and speed views.
+There are no brushes, manual organism spawners or direct field-painting controls. The initial ecosystem is seeded automatically and then runs autonomously.
 
-## Numerical model and limits
+## Model limits
 
-This is a compact 2D incompressible-flow approximation, not a high-fidelity CFD package. It uses a semi-Lagrangian advection step and a Jacobi pressure projection. The current prototype does not yet implement a calibrated physical unit system, adaptive time stepping, obstacle geometry, a rigorous energy budget, or a validated boundary-condition treatment. The pressure iteration count is exposed because quality and frame time trade against each other.
-
-The solver requires WebGL2 and `EXT_color_buffer_float`. Float texture linear filtering is used when supported; otherwise the device falls back to nearest sampling. No CPU particle simulation is involved.
+This is a compact exploratory ecosystem, not a calibrated ecological model. It uses simplified energy budgets, local sensing, toroidal boundaries and heuristic movement/feeding. Trait evolution is mutation plus differential survival/reproduction, not a full genetic or speciation model. Population and energy accounting, spatial indexing and ecological parameter calibration remain areas for validation.
 
 ## Project structure
 
-- `sim/index.html` — self-contained WebGL2 raster solver.
-- `10-workbench-review.md` — model, numerical method, assumptions and validation plan.
+- `sim/index.html` — self-contained interactive ecology simulation.
+- `10-workbench-review.md` — model choices, ecological loops and validation plan.
 - `01-workbench-intake.md` — original intake, retained for provenance.
 
-Project 01 is independent and unchanged.
+Project 01 remains independent and unchanged.
