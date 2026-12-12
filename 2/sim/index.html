@@ -55,7 +55,7 @@ const filter=linear?gl.LINEAR:gl.NEAREST;
 const vs=`#version 300 es
 precision highp float;
 out vec2 uv;
-void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p*.5;gl_Position=vec4(p-1.0,0,1);}`;
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p;gl_Position=vec4(p*2.0-1.0,0,1);}`;
 const advectFS=`#version 300 es
 precision highp float;
 in vec2 uv;out vec4 outState;
