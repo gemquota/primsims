@@ -64,6 +64,10 @@ void main(){
  vec4 s=texture(uState,uv);vec2 v=s.xy;
  vec2 back=clamp(uv-v*uDt*uTexel, uTexel, 1.0-uTexel);
  vec4 q=texture(uState,back);
+ vec4 l=texture(uState,back-vec2(uTexel.x,0.0)),r=texture(uState,back+vec2(uTexel.x,0.0));
+ vec4 b=texture(uState,back-vec2(0.0,uTexel.y)),t=texture(uState,back+vec2(0.0,uTexel.y));
+ q.w+=(.25*(l.w+r.w+b.w+t.w)-q.w)*.018;
+ q.z+=(.25*(l.z+r.z+b.z+t.z)-q.z)*.002;
  float buoy=(q.w-0.0)*uBuoyancy;
  q.xy+=vec2(0.0,buoy)*uDt;
  q.xy*=.997;q.z*=uDissipation;q.w*=.999;
