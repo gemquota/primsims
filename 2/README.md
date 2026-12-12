@@ -1,39 +1,35 @@
-# Project 02 · Emergent Ecology
+# Project 02 · Pixel Field
 
-**Status:** Autonomous ecology prototype  
-**Model:** Agent-based evolutionary ecosystem coupled to a spatial nutrient raster  
-**Principle:** Organisms spawn, forage, compete, reproduce, mutate and die without manual placement or painting.
+**Model:** Per-pixel continuous-state raster physics  
+**Runtime:** 256 × 160 cells, each with reaction substrate/activator, temperature, pressure, density, horizontal/vertical velocity and energy.  
+**Explicit exclusions:** Falling sand, particle/agent ecology, brush painting, manual spawning and sprite rendering.
 
-[**Launch Emergent Ecology →**](sim/)
+[Launch Pixel Field](sim/)
 
-## Ecosystem
+## Core representation
+Every pixel is a physical cell in the simulated medium. State lives in typed arrays, is updated through local neighbour interactions and is rendered directly to an ImageData raster. There are no separate organism or particle objects.
 
-- **Producers:** stationary plant colonies grow from the nutrient field, spread by seed dispersal and compete for local resources.
-- **Grazers:** autonomous herbivores seek plant biomass, consume it, evade predators and reproduce when energy reserves permit.
-- **Predators:** hunters track and pursue grazers, convert prey energy into their own reserves, and reproduce when successful.
-- **Decomposers:** consume detritus and recycle nutrients back into the environmental field.
-- **Environment:** a continuous nutrient raster diffuses, regenerates slowly, is depleted by plant growth and receives recycled detritus.
+## Coupled dynamics
+- Reaction-diffusion creates travelling fronts and persistent spatial patterns.
+- Thermal transport diffuses temperature and couples it to reaction activity and motion.
+- Pressure responds to velocity divergence and local density/thermal differences.
+- Momentum responds to pressure gradients and viscosity-like damping.
+- Density evolves through diffusion and flow divergence.
+- Energy responds to local motion and chemical gradients.
 
-Organism traits are inherited with mutation: speed, size, vision, metabolism, and feeding efficiency. Energy balance and lifespan determine survival. Reproduction is conditional on energy reserves, so population growth is constrained by resource availability rather than a scripted population counter.
+This is an exploratory coupled lattice model, not yet a quantitatively validated fluid solver.
 
-## Controls and observation
+## Controls
+Pause/resume, deterministic initial presets, simulation rate, field coupling, diffusion and visualisation of reaction, temperature, pressure, velocity, density or energy. There are no brushes or direct cell editing.
 
-- Pause/resume and start a new seeded world.
-- Choose balanced, lush, scarcity or predator-pressure initial conditions.
-- Change simulation rate.
-- Inspect nutrient, energy or lineage visualisations.
-- Tap an organism to inspect its lineage, generation, age and heritable traits.
+## Validation gates
+1. Constant-field invariance when gradients and reactions are disabled.
+2. Boundedness of all state channels over long runs.
+3. Neighbour symmetry and periodic-boundary correctness.
+4. Diffusion smoothing and momentum damping tests.
+5. Deterministic repeatability per seed.
+6. Mobile profiling at multiple raster resolutions and update rates.
+7. Numerical calibration before claiming physical accuracy.
 
-There are no brushes, manual organism spawners or direct field-painting controls. The initial ecosystem is seeded automatically and then runs autonomously.
-
-## Model limits
-
-This is a compact exploratory ecosystem, not a calibrated ecological model. It uses simplified energy budgets, local sensing, toroidal boundaries and heuristic movement/feeding. Trait evolution is mutation plus differential survival/reproduction, not a full genetic or speciation model. Population and energy accounting, spatial indexing and ecological parameter calibration remain areas for validation.
-
-## Project structure
-
-- `sim/index.html` — self-contained interactive ecology simulation.
-- `10-workbench-review.md` — model choices, ecological loops and validation plan.
-- `01-workbench-intake.md` — original intake, retained for provenance.
-
-Project 01 remains independent and unchanged.
+## Next milestones
+Automated invariant tests, a stable documented lattice-fluid formulation, multiscale raster resolution, measured GPU acceleration and explicit conserved mass/energy accounting. Investigate life-like self-organisation without introducing agent sprites.
