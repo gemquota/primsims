@@ -1,119 +1,112 @@
-# Pixel Physics · Simulation Workbench v0.1
+# Pixel Physics · Simulation Workbench v0.2
 
 **Project:** 02 · Pixel Physics  
-**Status:** Workbench decisions resolved; first implementation slice  
-**Core premise:** Every logical screen pixel is a physical cell. Its displayed colour is derived from its current material and physical state.
+**Status:** GPU raster-field prototype implemented; browser/device validation pending  
+**Core premise:** The raster is the simulation domain. Each pixel is a sample of continuous physical fields, not a particle, tile or material parcel.
 
-## 1. Purpose and experiment
+## 1. Experiment
 
-Build an interactive 2D pixel-lattice world in which local physical interactions produce visible material motion and transformation. The first experiment asks:
+Build a touch-interactive 2D physical field whose state evolves across the entire raster. The first model couples fluid velocity, passive dye and temperature. Users inject local disturbances and inspect the resulting field evolution.
 
-> Can simple, explicit local rules for gravity, momentum, pressure-like crowding, heat transfer and phase change produce an interesting, inspectable material world at interactive speed?
-
-Success means a user can paint materials and heat into the world, observe granular settling and liquid/gas motion, see thermal diffusion and phase changes, pause and step the simulation, and reproduce a run from a fixed seed.
+Success means that a momentum impulse creates a moving flow, dye is carried by that flow, counter-rotating vortices persist and interact, heat diffuses and drives buoyant motion, and the pressure projection suppresses divergent velocity.
 
 ## 2. Model selection
 
-| Decision | Selection | Rationale |
+| Decision | Selection | Reason |
 |---|---|---|
-| Model class | Discrete cellular material lattice | One active state per logical pixel; direct mapping to screen |
-| Dimensions | 2D | Matches the pixel grid and keeps first prototype tractable |
-| Time | Fixed-step, frame-independent | Stable update semantics and reproducible experiments |
-| State | Material + temperature + velocity + age | Minimal useful physical state |
-| Interactions | Local neighbourhood | Gravity, collisions, flow, heat conduction and phase transitions |
-| Rendering | Nearest-neighbour pixel display | Preserves the pixel-scale character |
-| Execution | CPU reference first, typed arrays | Correctness and portability before GPU migration |
-| Determinism | Seeded PRNG and stable scan/update order | Repeatable initial conditions and experiments |
-| Boundaries | Solid side/bottom walls; configurable open top | Contain matter while allowing gas to escape |
-| UI | Touch-first brush, material palette, pause, step, reset, presets | Direct manipulation without hover |
+| Model class | Eulerian raster field | State is attached to spatial samples, not moving objects |
+| Domain | 2D rectangular grid, 384 × 240 | Fixed simulation resolution independent of display size |
+| State | RGBA floating-point texture | Velocity x/y, dye density, temperature |
+| Fluid model | Incompressible-flow approximation | Advection plus pressure projection |
+| Advection | Semi-Lagrangian backtrace | Stable at useful interactive time steps |
+| Pressure | Jacobi iteration | Simple GPU-friendly Poisson solve |
+| Scalar transport | Advection plus local diffusion | Dye and thermal fields spread continuously |
+| Buoyancy | Temperature-coupled vertical acceleration | Hot regions rise in the field |
+| Execution | WebGL2 fragment-shader passes | State remains GPU-resident |
+| Input | Touch/mouse field injection | Directly applies scalar or momentum disturbances |
+| Rendering | Fullscreen raster shader | Colour visualizes selected physical fields |
 
-## 3. Physical interpretation and limits
+## 3. State and numerical passes
 
-A cell is a finite material parcel, not a mathematically infinitesimal point. Material occupancy is discrete. The initial model is a cellular approximation, not a full Navier-Stokes or molecular-dynamics solver.
+The primary state texture stores:
+- R: horizontal velocity.
+- G: vertical velocity.
+- B: passive dye density.
+- A: temperature.
 
-- **Gravity:** downward acceleration and collision-driven settling.
-- **Momentum:** per-cell velocity with damping and collision response.
-- **Granular matter:** sand falls, piles and displaces eligible lighter material.
-- **Liquid:** water falls, spreads laterally and responds to local crowding.
-- **Gas:** steam rises and diffuses, escaping through the open upper boundary.
-- **Thermal energy:** temperature diffuses between adjacent cells with material-dependent conductivity.
-- **Phase change:** water evaporates above its boiling threshold; steam condenses below its condensation threshold; ice melts when heated; water freezes when sufficiently cold.
-- **Combustion/heat source:** fire is a short-lived hot cell that transfers heat and can extinguish.
-- **Colour:** material identity plus temperature and speed determine appearance. Colour is a readout, never the authoritative state.
+Per simulation tick:
+1. Semi-Lagrangian backtrace advects velocity, dye and temperature.
+2. Local neighbour averaging diffuses dye and temperature.
+3. Temperature adds a buoyancy force to vertical velocity.
+4. A divergence pass estimates local velocity divergence.
+5. Jacobi iterations solve an approximate pressure Poisson equation.
+6. A projection pass subtracts the pressure gradient from velocity.
+7. A display pass maps dye, velocity, temperature, pressure or speed to colour.
 
-Conservation is approximate in v0.1. Phase changes preserve cell occupancy, but thermal diffusion, boundary escape and simplified combustion need explicit accounting before making strict conservation claims.
+The state is held in floating-point GPU textures and ping-ponged between passes. CPU work is limited to scheduling, input and UI. The renderer draws the raster directly; it does not draw individual simulated particles.
 
-## 4. State layout
+## 4. Interventions and initial conditions
 
-Typed arrays indexed by y * width + x:
-- material: Uint8Array
-- temperature: Float32Array
-- vx, vy: Float32Array
-- age: Uint16Array
-- scratch/update markers as required
-
-Material IDs are stable constants. Empty cells carry ambient temperature. Simulation state is independent of canvas resolution and CSS scaling.
+- **Dye:** injects a passive scalar.
+- **Heat:** injects thermal energy.
+- **Momentum:** injects a local velocity impulse based on pointer movement.
+- **Erase:** damps all local state channels.
+- **Vortex pair:** opposing momentum impulses with a dye tracer.
+- **Thermal plume:** hot bands that rise through buoyancy.
+- **Shear:** opposing horizontal flow regions.
+- **Pressure impulse:** an initial upward momentum and heat disturbance.
 
 ## 5. Workbench primitive selection
 
-| Primitive | Selection | Initial scope |
+| Primitive | Selection | Scope |
 |---|---|---|
-| Configuration & Parameters | Required | Grid size, gravity, timestep, thermal settings, seed |
-| Camera & Interaction | Minimal | Fixed 2D view, touch/mouse brush |
-| Simulation State & Timeline | Required | Pause, step, reset, deterministic seed |
-| World & Procedural Generation | Minimal | Empty world and material presets |
-| Spatial & Field Systems | Required | Neighbourhood, material and temperature fields |
-| Computation, Dynamics & Rendering | Required | Fixed-step cellular physics and pixel renderer |
-| Entities & Populations | Not selected | No separate agents |
+| Configuration & Parameters | Required | Grid, solver iterations, rate and brush size |
+| Camera & Interaction | Minimal | Fixed raster view; touch/mouse injection |
+| Simulation State & Timeline | Required | Pause, step, reset, initial conditions |
+| World & Procedural Generation | Minimal | Analytic field initial conditions |
+| Spatial & Field Systems | Core | Velocity, dye, temperature, divergence and pressure fields |
+| Computation, Dynamics & Rendering | Core | GPU advection, diffusion, pressure solve, projection and raster display |
+| Entities & Populations | Not selected | No individual agents or particles |
 | Behaviour & Intelligence | Not selected | No autonomous agents |
-| Perception, Learning & Memory | Not selected | Not relevant to first model |
-| Evolution, Genetics & Development | Not selected | Not relevant to first model |
-| Interaction, Communication & Relationships | Not selected | Local material interactions cover initial scope |
-| Environment, Resources & Rules | Required | Gravity, heat, boundaries, material properties |
-| Observation & Analytics | Minimal | Tick, cell counts, temperature and frame rate |
-| Experimentation & Optimization | Required | Presets, fixed seeds, step controls, benchmark hooks |
-| Diagnostics & Validation | Required | Bounds, finite-state and repeatability checks |
-| Statistics & Uncertainty | Deferred | Add distributions after stable measurements |
-| Causal Analysis | Deferred | Later interventions and controlled comparisons |
-| Comparative Analysis & Emergence | Deferred | Later multi-run comparisons |
+| Perception, Learning & Memory | Not selected | Not applicable |
+| Evolution, Genetics & Development | Not selected | Not applicable |
+| Environment, Resources & Rules | Required | Buoyancy, scalar diffusion and domain boundaries |
+| Observation & Analytics | Minimal | Frame rate, elapsed simulation time and solver settings |
+| Experimentation & Optimization | Required | Initial conditions, iteration count and rate |
+| Diagnostics & Validation | Required | Shader compilation, framebuffer completeness and numerical stability |
+| Statistics & Uncertainty | Deferred | Field distributions and convergence metrics |
+| Causal Analysis | Deferred | Controlled force and parameter interventions |
+| Comparative Analysis & Emergence | Deferred | Solver and resolution comparisons |
 
-## 6. First implementation acceptance tests
+## 6. Known limitations
 
-1. World initializes with finite temperatures and valid material IDs.
-2. Sand falls under gravity and comes to rest on a solid floor.
-3. Water falls and spreads when blocked.
-4. Steam rises and can leave through the top boundary.
-5. Heat diffuses from hot to cooler neighbours.
-6. Water/steam/ice phase transitions occur at defined thresholds.
-7. Pause prevents state changes; single-step advances exactly one tick.
-8. Same seed and same inputs produce the same state hash.
-9. Rendering remains crisp under responsive scaling and pointer input maps to logical cells.
-10. No invalid array indices or non-finite physical state occur during a long seeded run.
+- This is a compact educational fluid solver, not validated CFD.
+- The pressure solve uses a fixed-count Jacobi iteration. Residual and convergence are not yet measured.
+- Boundary handling currently relies on clamped texture sampling; explicit no-slip/free-slip wall conditions are not yet implemented.
+- The model has no calibrated physical units or adaptive timestep.
+- Temperature is a scalar with simplified diffusion and buoyancy coupling, not a complete thermodynamic model.
+- No obstacles, multi-phase fluids, surface tension, or strict energy conservation are implemented.
+- WebGL2 plus `EXT_color_buffer_float` is required. Actual Android GPU frame time and shader compatibility still need device testing.
 
-## 7. Explicit non-goals for v0.1
+## 7. Validation plan
 
-No claim of molecular accuracy, full fluid dynamics, pressure-wave solver, electricity/magnetism, quantum mechanics, relativistic physics, 3D, multi-material chemistry, or GPU compute. These are possible later models, not features to fake with colour gradients.
+1. Confirm all shaders compile and all floating-point framebuffers are complete.
+2. Verify the fullscreen triangle covers the entire raster.
+3. Confirm a momentum impulse creates a velocity field and persists after pointer release.
+4. Confirm dye is advected by the velocity field rather than falling or swapping cells.
+5. Confirm a hot plume diffuses and rises relative to the ambient field.
+6. Confirm pressure projection reduces measured divergence as iteration count increases.
+7. Confirm pause freezes the field and one step advances exactly one simulation tick.
+8. Profile 384 × 240 on target mobile hardware at several pressure iteration counts.
+9. Test both float-linear and nearest-sampling fallback paths.
 
 ## 8. Next milestones
 
-- **P2-M1:** Pixel lattice, granular/liquid/gas movement, thermal diffusion, phase changes, touch painting and diagnostics.
-- **P2-M2:** Better momentum/collision handling, pressure and buoyancy, material property editor, measurement overlays.
-- **P2-M3:** Optional alternate physical solvers (lattice gas/fluid, wave medium, reaction-diffusion), selectable as distinct models rather than muddled into one rule set.
-- **P2-M4:** GPU acceleration after CPU reference tests and device profiling.
+- **P2-M1:** GPU-resident velocity/dye/temperature raster and pressure-projection loop. Implemented in the current prototype; browser/device validation remains.
+- **P2-M2:** Explicit boundary conditions, pressure residual diagnostics, vorticity confinement and more robust thermal transport.
+- **P2-M3:** Obstacle masks, alternate fluid boundary configurations and controlled experiments.
+- **P2-M4:** Resolution scaling and Android GPU profiling; optimize only against measured bottlenecks.
 
 ## 9. Workbench outcome
 
-The first prototype is a 2D discrete material lattice with one material parcel per logical pixel and explicit per-cell thermal and kinematic state. CPU typed-array execution is selected as the correctness baseline. The visual layer maps physical state to colour. The project remains independent of Project 01.
-
-
-## 10. Prototype verification · v0.1
-
-The first implementation is committed under `2/sim/`. Validation performed against the browser-independent simulation core with a lightweight DOM/canvas harness:
-
-- JavaScript syntax compilation: passed.
-- Sand settling: one seeded sand cell reaches the bottom boundary and remains there after 250 ticks.
-- Phase transitions: heated water becomes steam; heated ice becomes water; cooled water becomes ice.
-- Determinism: the same seeded mixed preset advanced for 180 ticks produces the same material-state hash (901556980) and occupied-cell count (8,819) on repeated runs.
-- State validity: all sampled temperatures remained finite in the deterministic run.
-
-This is a logic harness, not a real-device rendering or mobile performance test. The first prototype uses CPU typed arrays and a 320×190 logical grid. No GPU acceleration or strict energy conservation is claimed.
+Project 02 is now a raster-field simulation. The falling-sand cellular material model has been replaced. Project 01 remains untouched. The implementation is a real GPU field solver prototype, but deployment success must not be confused with browser or device validation.
