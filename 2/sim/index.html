@@ -1,149 +1,165 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#090b10">
-<title>Pixel Physics · Project 02</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070a10">
+<title>Pixel Physics · Raster Field Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#090b10;--panel:#121720;--line:#293342;--muted:#8e9aaa;--ink:#edf4fb;--accent:#8ce8d1}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px ui-sans-serif,system-ui,sans-serif}
-.app{height:100dvh;display:flex;flex-direction:column;gap:9px;padding:10px;max-width:1200px;margin:auto}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px}h1{font-size:17px;letter-spacing:.04em;margin:0;font-weight:650}small,.muted{color:var(--muted)}.tag{font-size:10px;border:1px solid var(--line);padding:4px 7px;border-radius:20px;color:var(--accent);white-space:nowrap}
-.stage{position:relative;flex:1;min-height:0;border:1px solid #283442;border-radius:12px;overflow:hidden;background:#070a0e;display:grid;place-items:center;touch-action:none}
-canvas{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;touch-action:none}
-.hud{position:absolute;left:10px;top:9px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.pill{background:#0b111bd9;border:1px solid #293748;border-radius:20px;padding:5px 8px;font-size:11px;color:#c4d0db}
-.controls{display:flex;flex-direction:column;gap:8px}.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.palette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-button{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font:inherit;min-height:38px;cursor:pointer;touch-action:manipulation}
-button.active{border-color:var(--accent);background:#15302d;color:#b8ffeb}button:active{transform:scale(.98)}.palette button{padding:8px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:57px}
-.swatch{width:19px;height:19px;border-radius:50%;border:1px solid #ffffff55;display:block}
-input[type=range]{accent-color:var(--accent);width:120px}.label{font-size:11px;color:var(--muted)}.grow{flex:1}.statline{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
-@media(min-width:760px){.app{padding:14px}.controls{gap:10px}.stage{min-height:300px}.palette{grid-template-columns:repeat(7,1fr)}}
+:root{color-scheme:dark;--bg:#070a10;--panel:#111923;--line:#293747;--ink:#eaf2fa;--muted:#8c9aaa;--accent:#85f0d0}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+.app{height:100dvh;max-width:1400px;margin:auto;padding:10px;display:flex;flex-direction:column;gap:9px}
+header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;min-height:38px}
+h1{font-size:16px;letter-spacing:.08em;margin:0}small,.muted,.label{color:var(--muted)}small{font-size:11px}.tag{font-size:10px;color:var(--accent);border:1px solid #31534e;border-radius:20px;padding:4px 8px}
+.stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#03060b;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+.hud{position:absolute;left:9px;top:9px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}.pill{background:#09111bdc;border:1px solid #263746;border-radius:20px;padding:5px 8px;font-size:10px;color:#c8d7e3}
+.controls{display:flex;flex-direction:column;gap:7px}button,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:9px 11px;font:inherit;min-height:37px;touch-action:manipulation}
+button.active{border-color:var(--accent);background:#15312d;color:#bdffed}button:active{transform:scale(.98)}select{padding:8px}.grow{flex:1}.label{font-size:11px;display:flex;align-items:center;gap:5px}input[type=range]{accent-color:var(--accent);width:105px}
+.statline{font-size:10px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+@media(min-width:760px){.app{padding:14px}.controls{gap:9px}.stage{min-height:300px}}
 </style>
 </head>
 <body>
 <div class="app">
-<header><div><h1>PIXEL PHYSICS</h1><small>Project 02 · Matter on a lattice</small></div><span class="tag">CPU REFERENCE · v0.1</span></header>
-<main class="stage" id="stage"><canvas id="world" aria-label="Interactive pixel physics world"></canvas><div class="hud"><span class="pill" id="count">0 cells</span><span class="pill" id="tick">tick 0</span><span class="pill" id="fps">0 fps</span></div></main>
+<header><div><h1>PIXEL PHYSICS / RASTER FIELD LAB</h1><small>Project 02 · Continuous fields sampled on a pixel grid</small></div><span class="tag">WEBGL2 GPU SOLVER</span></header>
+<main class="stage" id="stage"><canvas id="view" aria-label="GPU raster fluid and thermal field simulation"></canvas><div class="hud"><span class="pill" id="fps">-- fps</span><span class="pill" id="grid">384 × 240 field</span><span class="pill" id="time">0.0 s</span><span class="pill" id="energy">field active</span></div></main>
 <section class="controls">
-<div class="palette" id="palette">
-<button data-mat="1" class="active"><i class="swatch" style="background:#d8b36b"></i>Sand</button>
-<button data-mat="2"><i class="swatch" style="background:#4a9cdb"></i>Water</button>
-<button data-mat="3"><i class="swatch" style="background:#aeb8c5"></i>Stone</button>
-<button data-mat="4"><i class="swatch" style="background:#a6d8e9"></i>Ice</button>
-<button data-mat="5"><i class="swatch" style="background:#f2a15d"></i>Fire</button>
-<button data-mat="6"><i class="swatch" style="background:#b7c5d5"></i>Steam</button>
-<button data-mat="0"><i class="swatch" style="background:#111923"></i>Erase</button>
+<div class="row" id="tools">
+<button data-mode="dye" class="active">Dye</button><button data-mode="heat">Heat</button><button data-mode="push">Momentum</button><button data-mode="erase">Erase</button>
+<span class="grow"></span><label class="label">Brush <input id="brush" type="range" min="2" max="40" value="14"></label>
 </div>
 <div class="row">
-<button id="run">Ⅱ Pause</button><button id="step">Step</button><button id="reset">Reset</button><span class="grow"></span>
-<label class="label">Brush <input id="brush" type="range" min="1" max="12" value="4"></label>
+<button id="run">Ⅱ Pause</button><button id="step">Step</button><button id="reset">Reset</button>
+<select id="preset" aria-label="Initial condition"><option value="vortex">Vortex pair</option><option value="plume">Thermal plume</option><option value="shear">Shear instability</option><option value="wave">Pressure impulse</option></select>
+<span class="grow"></span><label class="label">Solver <input id="iterations" type="range" min="4" max="24" value="12"></label>
 </div>
 <div class="row">
-<button data-preset="terrain">Terrain</button><button data-preset="rain">Rain</button><button data-preset="heat">Heat</button><button data-preset="mix">Mix</button>
-<span class="grow"></span><label class="label">Speed <input id="speed" type="range" min="1" max="5" value="2"></label>
+<label class="label">View <select id="viewMode"><option value="dye">Dye + flow</option><option value="velocity">Velocity</option><option value="temperature">Temperature</option><option value="pressure">Pressure</option><option value="speed">Speed</option></select></label>
+<label class="label">Rate <input id="rate" type="range" min="1" max="4" value="2"></label>
+<span class="grow"></span><span class="label">Drag across the raster to inject a field disturbance.</span>
 </div>
-<div class="statline"><span id="selection">Brush: sand · drag to paint</span><span>Gravity ↓ · Heat ⇄ · Steam ↑</span></div>
+<div class="statline"><span id="status">Initializing WebGL2 field solver…</span><span>Advection · pressure projection · buoyancy · diffusion</span></div>
 </section>
 </div>
 <script>
-(()=>{
-'use strict';
-const W=320,H=190,N=W*H;
-const EMPTY=0,SAND=1,WATER=2,STONE=3,ICE=4,FIRE=5,STEAM=6;
-const canvas=document.getElementById('world'),ctx=canvas.getContext('2d',{alpha:false});
-const image=ctx.createImageData(W,H),pixels=image.data;
-let mat=new Uint8Array(N),temp=new Float32Array(N),vx=new Float32Array(N),vy=new Float32Array(N),age=new Uint16Array(N),moved=new Uint8Array(N);
-let rng=0x51f15e,tick=0,running=true,selected=SAND,brush=4,speed=2,frames=0,frameStamp=0;
-const rand=()=>{rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)/4294967296};
-const idx=(x,y)=>y*W+x,inside=(x,y)=>x>=0&&x<W&&y>=0&&y<H,ambient=20;
-function init(){mat.fill(0);temp.fill(ambient);vx.fill(0);vy.fill(0);age.fill(0);moved.fill(0);tick=0;rng=0x51f15e;draw()}
-function put(x,y,m,t){if(!inside(x,y))return;const i=idx(x,y);mat[i]=m;temp[i]=t??(m===FIRE?650:m===STEAM?115:m===ICE?-12:ambient);vx[i]=0;vy[i]=0;age[i]=0}
-function swap(a,b){let q=mat[a];mat[a]=mat[b];mat[b]=q;q=temp[a];temp[a]=temp[b];temp[b]=q;q=vx[a];vx[a]=vx[b];vx[b]=q;q=vy[a];vy[a]=vy[b];vy[b]=q;q=age[a];age[a]=age[b];age[b]=q;moved[b]=1}
-function canDisplace(m,target){if(target===EMPTY)return true;if(m===SAND)return target===WATER||target===STEAM;if(m===WATER)return target===STEAM;return false}
-function moveTo(i,x,y,dx,dy){if(!inside(x+dx,y+dy))return false;const j=idx(x+dx,y+dy);if(!canDisplace(mat[i],mat[j]))return false;swap(i,j);return true}
-function updateCell(x,y){
- const i=idx(x,y),m=mat[i];if(m===EMPTY||m===STONE||moved[i])return;
- age[i]=Math.min(65535,age[i]+1);
- if(m===SAND){
-  vy[i]=Math.min(4,vy[i]+.24);
-  if(moveTo(i,x,y,0,1))return;
-  const d=rand()<.5?-1:1;
-  if(moveTo(i,x,y,d,1)||moveTo(i,x,y,-d,1))return;
-  vy[i]=0;
- }else if(m===WATER){
-  vy[i]=Math.min(3,vy[i]+.32);
-  if(moveTo(i,x,y,0,1))return;
-  const d=rand()<.5?-1:1;
-  if(moveTo(i,x,y,d,1)||moveTo(i,x,y,-d,1))return;
-  if(rand()<.65){const side=rand()<.5?-1:1;if(moveTo(i,x,y,side,0))return}
-  vy[i]=0;
- }else if(m===STEAM){
-  vy[i]=Math.max(-3,vy[i]-.22);
-  if(moveTo(i,x,y,0,-1))return;
-  const d=rand()<.5?-1:1;
-  if(moveTo(i,x,y,d,-1)||moveTo(i,x,y,-d,-1))return;
-  if(rand()<.35){if(moveTo(i,x,y,d,0)||moveTo(i,x,y,-d,0))return}
-  vy[i]=0;
- }else if(m===FIRE){
-  temp[i]=Math.max(ambient,temp[i]-2.5);
-  if(age[i]>45||temp[i]<100){mat[i]=EMPTY;temp[i]=ambient;return}
-  if(rand()<.16){const d=rand()<.5?-1:1;if(inside(x+d,y-1)){const j=idx(x+d,y-1);if(mat[j]===EMPTY&&rand()<.4)put(x+d,y-1,FIRE,Math.max(180,temp[i]-100))}}
- }
+(()=>{'use strict';
+const W=384,H=240,canvas=document.getElementById('view'),stage=document.getElementById('stage');
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+const status=document.getElementById('status');
+if(!gl){status.textContent='WebGL2 unavailable on this browser.';return}
+const floatExt=gl.getExtension('EXT_color_buffer_float');
+if(!floatExt){status.textContent='This GPU cannot render floating-point simulation textures.';return}
+const linear=!!gl.getExtension('OES_texture_float_linear');
+const filter=linear?gl.LINEAR:gl.NEAREST;
+const vs=`#version 300 es
+precision highp float;
+out vec2 uv;
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=p*.5;gl_Position=vec4(p-1.0,0,1);}`;
+const advectFS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 outState;
+uniform sampler2D uState;uniform vec2 uTexel;uniform float uDt;uniform float uDissipation;uniform float uBuoyancy;
+void main(){
+ vec4 s=texture(uState,uv);vec2 v=s.xy;
+ vec2 back=clamp(uv-v*uDt*uTexel, uTexel, 1.0-uTexel);
+ vec4 q=texture(uState,back);
+ float buoy=(q.w-0.0)*uBuoyancy;
+ q.xy+=vec2(0.0,buoy)*uDt;
+ q.xy*=.997;q.z*=uDissipation;q.w*=.999;
+ outState=q;
+}`;
+const splatFS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 outState;
+uniform sampler2D uState;uniform vec2 uPoint;uniform vec2 uImpulse;uniform float uRadius;uniform float uAspect;uniform int uMode;uniform float uAmount;
+void main(){
+ vec4 s=texture(uState,uv);vec2 d=(uv-uPoint)*vec2(uAspect,1.0);float w=exp(-dot(d,d)/(uRadius*uRadius));
+ if(uMode==0)s.z=min(4.0,s.z+uAmount*w);
+ else if(uMode==1)s.w=min(5.0,s.w+uAmount*w);
+ else if(uMode==2)s.xy+=uImpulse*w;
+ else {s.z*=1.0-w;s.w*=1.0-w;s.xy*=1.0-w;}
+ outState=s;
+}`;
+const divFS=`#version 300 es
+precision highp float;in vec2 uv;out vec4 outD;
+uniform sampler2D uState;uniform vec2 uTexel;
+void main(){vec2 l=texture(uState,uv-vec2(uTexel.x,0)).xy,r=texture(uState,uv+vec2(uTexel.x,0)).xy;
+vec2 b=texture(uState,uv-vec2(0,uTexel.y)).xy,t=texture(uState,uv+vec2(0,uTexel.y)).xy;
+float d=.5*((r.x-l.x)+(t.y-b.y));outD=vec4(d,0,0,1);}`;
+const jacobiFS=`#version 300 es
+precision highp float;in vec2 uv;out vec4 outP;
+uniform sampler2D uPressure;uniform sampler2D uDivergence;uniform vec2 uTexel;
+void main(){float l=texture(uPressure,uv-vec2(uTexel.x,0)).r,r=texture(uPressure,uv+vec2(uTexel.x,0)).r;
+float b=texture(uPressure,uv-vec2(0,uTexel.y)).r,t=texture(uPressure,uv+vec2(0,uTexel.y)).r;
+float d=texture(uDivergence,uv).r;outP=vec4((l+r+b+t-d)*.25,0,0,1);}`;
+const projectFS=`#version 300 es
+precision highp float;in vec2 uv;out vec4 outState;
+uniform sampler2D uState;uniform sampler2D uPressure;uniform vec2 uTexel;
+void main(){vec4 s=texture(uState,uv);float l=texture(uPressure,uv-vec2(uTexel.x,0)).r,r=texture(uPressure,uv+vec2(uTexel.x,0)).r;
+float b=texture(uPressure,uv-vec2(0,uTexel.y)).r,t=texture(uPressure,uv+vec2(0,uTexel.y)).r;
+s.xy-=.5*vec2(r-l,t-b);s.xy=clamp(s.xy,vec2(-3.0),vec2(3.0));outState=s;}`;
+const displayFS=`#version 300 es
+precision highp float;in vec2 uv;out vec4 outColor;
+uniform sampler2D uState;uniform sampler2D uPressure;uniform int uView;
+vec3 palette(float x){x=clamp(x,0.0,1.0);return .5+.5*cos(6.28318*(x+vec3(0,.33,.67)));}
+void main(){vec4 s=texture(uState,uv);float sp=length(s.xy);vec3 c=vec3(.012,.02,.035);
+if(uView==0){float d=clamp(s.z,0.0,1.0);c=mix(c,vec3(.12,.72,.83),d);c+=palette(fract(atan(s.y,s.x)/6.28318))*.10*clamp(sp,0.0,1.0);c+=vec3(.8,.23,.035)*clamp(s.w*.24,0.0,1.0);}
+else if(uView==1)c=palette(fract(atan(s.y,s.x)/6.28318))*(.2+clamp(sp*.65,0.0,.8));
+else if(uView==2)c=mix(vec3(.03,.12,.55),vec3(1.0,.25,.025),clamp(s.w*.2,0.0,1.0));
+else if(uView==3){float p=texture(uPressure,uv).r;c=palette(.5+p*.035);}
+else c=palette(clamp(sp*.22,0.0,1.0));
+outColor=vec4(c,1);}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+function program(fs){const p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p}
+let advect,splat,divergence,jacobi,project,display;
+try{advect=program(advectFS);splat=program(splatFS);divergence=program(divFS);jacobi=program(jacobiFS);project=program(projectFS);display=program(displayFS)}catch(e){status.textContent='Shader compilation failed: '+e.message;return}
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);
+function texture(){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,W,H,0,gl.RGBA,gl.FLOAT,null);return t}
+function target(tex){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Float framebuffer incomplete');return f}
+let a=texture(),b=texture(),p=texture(),q=texture(),d=texture();
+let fa=target(a),fb=target(b),fp=target(p),fq=target(q),fd=target(d);
+const texel=[1/W,1/H];let read=a,write=b,readF=fa,writeF=fb,pressure=p,pressureOther=q,pressureF=fp,pressureOtherF=fq;
+function use(prog,framebuffer){gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);gl.viewport(0,0,W,H);gl.useProgram(prog)}
+function bind(prog,name,tex,unit){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(gl.getUniformLocation(prog,name),unit)}
+function initState(){for(const [t,f] of [[a,fa],[b,fb],[p,fp],[q,fq],[d,fd]]){gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}
+ read=a;write=b;readF=fa;writeF=fb;pressure=p;pressureOther=q;pressureF=fp;pressureOtherF=fq;elapsed=0;
+ const preset=document.getElementById('preset').value;
+ const add=(x,y,mode,ix,iy,amount,radius)=>splatAt(x,y,mode,ix,iy,amount,radius);
+ if(preset==='vortex'){add(.34,.5,2,1.8,1.1,1,.12);add(.66,.5,2,-1.8,-1.1,1,.12);add(.5,.5,0,0,0,.7,.22)}
+ if(preset==='plume'){for(let x=.25;x<=.75;x+=.1)add(x,.13,1,0,0,4,.055);add(.5,.35,0,0,0,.4,.12)}
+ if(preset==='shear'){add(.5,.32,2,2.2,0,1,.48);add(.5,.68,2,-2.2,0,1,.48);add(.5,.5,0,0,0,.5,.25)}
+ if(preset==='wave'){add(.5,.5,2,0,2.8,1,.035);add(.5,.5,1,0,0,2,.045)}
+ draw();
 }
-function thermal(){
- const next=temp.slice();
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const i=idx(x,y),m=mat[i];let sum=0,count=0;
-  if(x>0){sum+=temp[i-1];count++}if(x<W-1){sum+=temp[i+1];count++}if(y>0){sum+=temp[i-W];count++}if(y<H-1){sum+=temp[i+W];count++}
-  const k=m===STONE?.10:m===WATER?.075:m===ICE?.12:m===SAND?.035:m===STEAM?.025:.015;
-  if(count)next[i]=temp[i]+(sum/count-temp[i])*k;
- }
- temp=next;
- for(let i=0;i<N;i++){
-  const m=mat[i],t=temp[i];
-  if(m===WATER&&t>100){mat[i]=STEAM;temp[i]=100;vy[i]=-1;age[i]=0}
-  else if(m===STEAM&&t<88){mat[i]=WATER;temp[i]=88;vy[i]=0;age[i]=0}
-  else if(m===ICE&&t>1){mat[i]=WATER;temp[i]=1;age[i]=0}
-  else if(m===WATER&&t< -2){mat[i]=ICE;temp[i]=-2;age[i]=0}
-  if(m===FIRE){for(const j of [i-1,i+1,i-W,i+W])if(j>=0&&j<N)temp[j]=Math.min(900,temp[j]+(mat[j]===WATER?1.5:5))}
- }
+function splatAt(x,y,mode,ix,iy,amount,radius){use(splat,writeF);bind(splat,'uState',read,0);gl.uniform2f(gl.getUniformLocation(splat,'uPoint'),x,y);gl.uniform2f(gl.getUniformLocation(splat,'uImpulse'),ix,iy);gl.uniform1f(gl.getUniformLocation(splat,'uRadius'),radius);gl.uniform1f(gl.getUniformLocation(splat,'uAspect'),W/H);gl.uniform1i(gl.getUniformLocation(splat,'uMode'),mode);gl.uniform1f(gl.getUniformLocation(splat,'uAmount'),amount);gl.drawArrays(gl.TRIANGLES,0,3);swapState()}
+function swapState(){[read,write]=[write,read];[readF,writeF]=[writeF,readF]}
+function tick(){use(advect,writeF);bind(advect,'uState',read,0);gl.uniform2f(gl.getUniformLocation(advect,'uTexel'),texel[0],texel[1]);gl.uniform1f(gl.getUniformLocation(advect,'uDt'),.85);gl.uniform1f(gl.getUniformLocation(advect,'uDissipation'),.999);gl.uniform1f(gl.getUniformLocation(advect,'uBuoyancy'),.0009);gl.drawArrays(gl.TRIANGLES,0,3);swapState();
+ use(divergence,fd);bind(divergence,'uState',read,0);gl.uniform2f(gl.getUniformLocation(divergence,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);
+ let n=+document.getElementById('iterations').value;
+ for(let i=0;i<n;i++){use(jacobi,pressureOtherF);bind(jacobi,'uPressure',pressure,0);bind(jacobi,'uDivergence',d,1);gl.uniform2f(gl.getUniformLocation(jacobi,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);[pressure,pressureOther]=[pressureOther,pressure];[pressureF,pressureOtherF]=[pressureOtherF,pressureF]}
+ use(project,writeF);bind(project,'uState',read,0);bind(project,'uPressure',pressure,1);gl.uniform2f(gl.getUniformLocation(project,'uTexel'),texel[0],texel[1]);gl.drawArrays(gl.TRIANGLES,0,3);swapState();elapsed+=1/60;
 }
-function step(){
- moved.fill(0);
- for(let y=H-1;y>=0;y--){if(tick&1){for(let x=W-1;x>=0;x--)updateCell(x,y)}else{for(let x=0;x<W;x++)updateCell(x,y)}}
- if(tick%2===0)thermal();
- for(let x=0;x<W;x++){const i=idx(x,0);if(mat[i]===STEAM){mat[i]=EMPTY;temp[i]=ambient;vx[i]=vy[i]=0}}
- tick++;
-}
-function colour(i){
- const m=mat[i],t=temp[i],v=Math.min(1,(Math.abs(vx[i])+Math.abs(vy[i]))/5);let r=0,g=0,b=0;
- if(m===SAND){r=202;g=157;b=83}else if(m===WATER){r=35+20*v;g=105+45*v;b=190+45*v}else if(m===STONE){r=105;g=116;b=132}else if(m===ICE){r=130;g=205;b=235}else if(m===FIRE){r=255;g=90+(i*17%60);b=20}else if(m===STEAM){r=160;g=185;b=205}
- if(m!==EMPTY&&m!==FIRE){if(t>ambient){const q=Math.min(1,(t-ambient)/500);r=r*(1-q)+255*q;g=g*(1-q)+80*q;b=b*(1-q)+20*q}else if(t<ambient){const q=Math.min(.8,(ambient-t)/100);r*=1-q*.6;g*=1-q*.25;b=b*(1-q*.05)+70*q}}
- return[r|0,g|0,b|0];
-}
-function draw(){
- let count=0;for(let i=0;i<N;i++){const c=colour(i),p=i*4;pixels[p]=c[0];pixels[p+1]=c[1];pixels[p+2]=c[2];pixels[p+3]=255;if(mat[i]!==EMPTY)count++}
- ctx.putImageData(image,0,0);document.getElementById('count').textContent=count.toLocaleString()+' cells';document.getElementById('tick').textContent='tick '+tick;
- document.getElementById('selection').textContent='Brush: '+(['erase','sand','water','stone','ice','fire','steam'][selected])+' · drag to paint';
-}
-function resize(){canvas.width=W;canvas.height=H;const r=document.getElementById('stage').getBoundingClientRect();const scale=Math.min(r.width/W,r.height/H);canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
-function paint(e){const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*W),y=Math.floor((e.clientY-r.top)/r.height*H);
- for(let dy=-brush;dy<=brush;dy++)for(let dx=-brush;dx<=brush;dx++)if(dx*dx+dy*dy<=brush*brush&&inside(x+dx,y+dy)){const i=idx(x+dx,y+dy);if(selected===EMPTY){mat[i]=EMPTY;temp[i]=ambient;vx[i]=vy[i]=0}else put(x+dx,y+dy,selected)}draw()}
-let painting=false;
-canvas.addEventListener('pointerdown',e=>{painting=true;canvas.setPointerCapture(e.pointerId);paint(e)});canvas.addEventListener('pointermove',e=>{if(painting)paint(e)});canvas.addEventListener('pointerup',()=>painting=false);canvas.addEventListener('pointercancel',()=>painting=false);
-document.querySelectorAll('[data-mat]').forEach(b=>b.addEventListener('click',()=>{selected=+b.dataset.mat;document.querySelectorAll('[data-mat]').forEach(x=>x.classList.toggle('active',x===b));draw()}));
-document.getElementById('brush').addEventListener('input',e=>brush=+e.target.value);document.getElementById('speed').addEventListener('input',e=>speed=+e.target.value);
+function draw(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(display);bind(display,'uState',read,0);bind(display,'uPressure',pressure,1);const modes={dye:0,velocity:1,temperature:2,pressure:3,speed:4};gl.uniform1i(gl.getUniformLocation(display,'uView'),modes[document.getElementById('viewMode').value]);gl.drawArrays(gl.TRIANGLES,0,3);document.getElementById('time').textContent=elapsed.toFixed(1)+' s'}
+let elapsed=0,running=true,rate=2,frames=0,lastFps=performance.now(),pointer=null,mode=0,brush=14;
+function resize(){const r=stage.getBoundingClientRect(),scale=Math.min(r.width/W,r.height/H);canvas.width=Math.max(1,Math.floor(W*scale));canvas.height=Math.max(1,Math.floor(H*scale));canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';draw()}
+function point(e){const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(r.bottom-e.clientY)/r.height]}
+function inject(pos,delta){const radius=brush/Math.min(W,H);splatAt(pos[0],pos[1],mode,delta[0]*W*.08,delta[1]*H*.08,mode===1?3:1,radius)}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer=point(e);inject(pointer,[0,0])});
+canvas.addEventListener('pointermove',e=>{if(pointer){const now=point(e),delta=[now[0]-pointer[0],now[1]-pointer[1]];inject(now,delta);pointer=now}});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>pointer=null);
+document.querySelectorAll('[data-mode]').forEach(btn=>btn.addEventListener('click',()=>{const names={dye:0,heat:1,push:2,erase:3};mode=names[btn.dataset.mode];document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b===btn))}));
+document.getElementById('brush').addEventListener('input',e=>brush=+e.target.value);
 document.getElementById('run').addEventListener('click',e=>{running=!running;e.target.textContent=running?'Ⅱ Pause':'▶ Run'});
-document.getElementById('step').addEventListener('click',()=>{if(!running){step();draw()}});document.getElementById('reset').addEventListener('click',init);
-function preset(name){init();if(name==='terrain'||name==='mix'){for(let x=0;x<W;x++){const y=H-12-Math.floor(5+rand()*13);for(let yy=y;yy<H;yy++)put(x,yy,rand()<.13?STONE:SAND)}}
- if(name==='rain'||name==='mix'){for(let k=0;k<1500;k++)put(Math.floor(rand()*W),Math.floor(rand()*H*.55),WATER)}
- if(name==='heat'||name==='mix'){for(let x=0;x<W;x+=3)put(x,H-18,FIRE);for(let k=0;k<180;k++)put(Math.floor(W*.2+rand()*W*.6),Math.floor(H*.45+rand()*H*.4),ICE)}
- if(name==='terrain'){for(let k=0;k<500;k++)put(Math.floor(W*.25+rand()*W*.5),Math.floor(H*.15+rand()*H*.5),WATER)}draw()}
-document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>preset(b.dataset.preset)));
-let fps=0;
-function loop(now){if(now-frameStamp>=500){fps=Math.round(frames*1000/Math.max(1,now-frameStamp));frames=0;frameStamp=now;document.getElementById('fps').textContent=fps+' fps'}frames++;
- if(running){for(let n=0;n<speed;n++)step();draw()}requestAnimationFrame(loop)}
-const observer=new ResizeObserver(resize);observer.observe(document.getElementById('stage'));init();resize();requestAnimationFrame(loop);
+document.getElementById('step').addEventListener('click',()=>{if(!running){tick();draw()}});
+document.getElementById('reset').addEventListener('click',initState);
+document.getElementById('preset').addEventListener('change',initState);
+document.getElementById('viewMode').addEventListener('change',draw);
+document.getElementById('iterations').addEventListener('input',e=>document.getElementById('status').textContent='Pressure iterations: '+e.target.value);
+document.getElementById('rate').addEventListener('input',e=>rate=+e.target.value);
+let raf=0;
+function loop(now){if(running){for(let i=0;i<rate;i++)tick();draw()}frames++;if(now-lastFps>600){document.getElementById('fps').textContent=Math.round(frames*1000/(now-lastFps))+' fps';frames=0;lastFps=now}raf=requestAnimationFrame(loop)}
+try{gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);status.textContent='GPU fluid solver active · '+(linear?'linear float sampling':'nearest float sampling');new ResizeObserver(resize).observe(stage);initState();resize();raf=requestAnimationFrame(loop)}catch(e){status.textContent='GPU initialization failed: '+e.message}
 })();
 </script>
 </body></html>
