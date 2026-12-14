@@ -113,25 +113,25 @@ function reaction(){
   const pC=(.003+params.cat*.055)*cat*thermal;
   const pR=(.003+params.temp*.025)*(1-params.energy*.55);
   if(a.seq.length+b.seq.length<=14&&rand()<pL){
-   const join=a.seq+b.seq;if(rand()<.5){a.seq=join;a.age=0;removeAt(j>i?j:j)}else{b.seq=join;b.age=0;removeAt(i)}
-   state.counts.ligation++;state.total++;state.energy=Math.max(0,state.energy-join.length*.03);state.feedbackAttempts++;if(cat>.15)state.feedbackHits++;
+   const oldA=a.seq,oldB=b.seq,join=oldA+oldB;if(rand()<.5){a.seq=join;a.age=0;removeAt(j>i?j:j)}else{b.seq=join;b.age=0;removeAt(i)}
+   recordLink(oldA,join,'ligation');recordLink(oldB,join,'ligation');state.counts.ligation++;state.total++;state.energy=Math.max(0,state.energy-join.length*.03);state.feedbackAttempts++;if(cat>.15)state.feedbackHits++;
    if(!state.seen.has(join))logEvent('Ligation produced '+join+' ('+join.length+' units).');
    addSeen(join);break;
   }
   if(a.seq.length>=3&&rand()<pR){
-   const cut=1+Math.floor(rand()*(a.seq.length-1)),left=a.seq.slice(0,cut),right=a.seq.slice(cut);
-   a.seq=left;addMolecule(right,a.x+(.02-rand()*.04),a.y+(.02-rand()*.04));state.counts.cleavage++;state.total++;state.energy=Math.min(1,state.energy+.012);
+   const parent=a.seq,cut=1+Math.floor(rand()*(a.seq.length-1)),left=parent.slice(0,cut),right=parent.slice(cut);
+   a.seq=left;recordLink(parent,left,'cleavage');recordLink(parent,right,'cleavage');addMolecule(right,a.x+(.02-rand()*.04),a.y+(.02-rand()*.04));state.counts.cleavage++;state.total++;state.energy=Math.min(1,state.energy+.012);
    if(rand()<.2)logEvent('Hydrolysis split a '+(left.length+right.length)+'-unit molecule.');break;
   }
   if(a.seq.length>=3&&b.seq.length>=3&&rand()<pC){
    const fit=complementary(a.seq,b.seq);if(fit>.52&&energy>.08){
     const template=fit>.8?a:b,copy=template.seq.split('');for(let z=0;z<copy.length;z++)if(rand()<params.mut)copy[z]=choice(['A','B','C','D']);
-    const product=copy.join('');addMolecule(product,template.x+(rand()-.5)*.08,template.y+(rand()-.5)*.08);state.counts['templated copy']++;state.total++;state.energy=Math.max(0,state.energy-.035*product.length);state.feedbackAttempts++;if(cat>.1)state.feedbackHits++;
+    const product=copy.join('');recordLink(template.seq,product,'templated copy');addMolecule(product,template.x+(rand()-.5)*.08,template.y+(rand()-.5)*.08);state.counts['templated copy']++;state.total++;state.energy=Math.max(0,state.energy-.035*product.length);state.feedbackAttempts++;if(cat>.1)state.feedbackHits++;
     if(!state.seen.has(product))logEvent('Template-assisted synthesis produced '+product+'.');break;
    }
   }
   if(cat>.35&&rand()<pC*.6&&a.seq.length>=2){
-   const pos=Math.floor(rand()*a.seq.length),chars=a.seq.split('');chars[pos]=COMPLEMENT[chars[pos]];const product=chars.join('');a.seq=product;state.counts['catalysed conversion']++;state.total++;state.feedbackAttempts++;state.feedbackHits++;break;
+   const pos=Math.floor(rand()*a.seq.length),chars=a.seq.split('');chars[pos]=COMPLEMENT[chars[pos]];const parent=a.seq,product=chars.join('');recordLink(parent,product,'catalysed conversion');a.seq=product;state.counts['catalysed conversion']++;state.total++;state.feedbackAttempts++;state.feedbackHits++;break;
   }
  }
 }
