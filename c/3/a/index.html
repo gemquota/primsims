@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b10">
+<title>CHEM / 03A — Autocatalytic Matter Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#080b10;--panel:#101720;--panel2:#0c1219;--line:#293541;--ink:#e8eee9;--muted:#8c9b9d;--acid:#b9e36b;--cyan:#72d9d0;--amber:#e9b96d;--pink:#df8fb4;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}body{min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1b2b2a 0,transparent 55%),var(--bg)}
+button,input{font:inherit}button{cursor:pointer;color:inherit}.app{max-width:1500px;margin:auto;padding:16px clamp(12px,2vw,28px) 120px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:12px 0 18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:13px;align-items:center}.sigil{width:42px;height:42px;border:1px solid #61764a;border-radius:13px;display:grid;place-items:center;color:var(--acid);font:20px var(--mono);background:#151e17}
+.kicker{font:10px var(--mono);letter-spacing:.2em;color:var(--acid);text-transform:uppercase}.brand h1{font-size:clamp(21px,3vw,34px);letter-spacing:-.055em;line-height:1.05;margin:4px 0}.brand p{margin:4px 0 0;color:var(--muted);font-size:12px}.header-meta{text-align:right;color:var(--muted);font:10px/1.8 var(--mono)}.header-meta b{color:var(--acid);font-weight:500}
+main{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,.8fr);gap:14px;margin-top:14px}
+.panel{border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,rgba(19,28,37,.96),rgba(11,17,24,.96));overflow:hidden;min-width:0}
+.panel-head{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.panel-head h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:0;font-weight:650}.panel-head span{font:10px var(--mono);color:var(--muted)}
+.vessel-wrap{position:relative;min-height:430px;height:min(58vh,650px);background:radial-gradient(ellipse at 50% 55%,#172521 0,#0b1216 68%,#090e13 100%)}
+canvas{display:block;width:100%;height:100%}#vessel{position:absolute;inset:0}
+.vessel-label{position:absolute;left:14px;top:12px;font:10px var(--mono);color:#91a59b;pointer-events:none}.vessel-label b{color:var(--acid);font-weight:500}
+.overlay-stats{position:absolute;right:12px;top:10px;display:grid;gap:4px;text-align:right;font:10px var(--mono);color:#91a59b;pointer-events:none}.overlay-stats b{color:var(--ink);font-weight:500}
+.sidebar{display:grid;gap:14px;align-content:start}.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line)}.metric{background:#101720;padding:12px}.metric small{display:block;color:var(--muted);font:9px var(--mono);letter-spacing:.1em;text-transform:uppercase}.metric strong{display:block;font:23px var(--mono);letter-spacing:-.06em;margin-top:4px}.metric em{display:block;color:var(--muted);font:10px var(--mono);font-style:normal;margin-top:2px}
+.readout{padding:12px 14px}.readout p{margin:0;color:#b3c0b8;font-size:12px}.readout p+p{margin-top:8px}.readout b{color:var(--acid);font-weight:600}
+.species{padding:8px 14px 14px;display:grid;gap:6px;max-height:230px;overflow:auto}.species-row{display:grid;grid-template-columns:1fr 52px 48px;gap:8px;align-items:center;font:10px var(--mono);color:#b8c4bd}.species-row .seq{letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.species-row .count{text-align:right;color:var(--ink)}.bar{height:3px;background:#27352e;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acid)}
+.network-wrap{height:230px;background:#0a1015}.network-foot{padding:8px 12px;border-top:1px solid var(--line);font:10px var(--mono);color:var(--muted)}
+.toolbar{display:flex;gap:7px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:#17212b;border-radius:8px;padding:8px 11px;font-size:11px}.btn:hover{border-color:var(--acid)}.btn.primary{background:#25351c;border-color:#617b42;color:var(--acid)}.btn.danger{color:#f0a1a1}
+.drawer-toggle{position:fixed;z-index:10;left:12px;right:12px;bottom:12px;max-width:1460px;margin:auto;border:1px solid #536b43;background:rgba(17,26,23,.96);backdrop-filter:blur(14px);border-radius:12px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 36px #0009}
+.drawer-toggle strong{font-size:12px;color:var(--acid)}.drawer-toggle span{font:10px var(--mono);color:var(--muted)}
+.drawer{position:fixed;z-index:9;left:12px;right:12px;bottom:72px;margin:auto;max-width:1460px;max-height:min(68vh,650px);overflow:auto;border:1px solid #485c3d;border-radius:14px;background:rgba(12,18,19,.98);backdrop-filter:blur(18px);box-shadow:0 18px 70px #000b;padding:14px;display:none}.drawer.open{display:block}
+.drawer-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.control{border:1px solid var(--line);border-radius:10px;padding:11px;background:#101820;min-width:0}.control label{display:flex;justify-content:space-between;gap:8px;color:#b9c6bd;font:10px var(--mono);margin-bottom:8px}.control output{color:var(--acid)}input[type=range]{width:100%;accent-color:var(--acid)}.control p{margin:6px 0 0;color:var(--muted);font-size:10px}.drawer-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.select{background:#111c22;color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px;width:100%}
+.log{padding:10px 13px;max-height:145px;overflow:auto;font:10px/1.7 var(--mono);color:#91a59b}.log div{border-bottom:1px solid #1c282d}.log time{color:#657c72;margin-right:8px}
+.footer{margin-top:14px;color:#6f807e;font:10px/1.6 var(--mono);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:900px){main{grid-template-columns:1fr}.sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar .panel:first-child{grid-column:1/-1}.drawer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vessel-wrap{height:55vh;min-height:360px}}
+@media(max-width:560px){.app{padding:10px 10px 110px}header{gap:8px}.header-meta{font-size:9px}.brand p{max-width:220px}.sidebar{grid-template-columns:1fr}.sidebar .panel:first-child{grid-column:auto}.vessel-wrap{min-height:340px;height:48vh}.drawer{left:8px;right:8px;bottom:68px;padding:10px;max-height:68vh}.drawer-grid{grid-template-columns:1fr 1fr}.control{padding:9px}.footer{font-size:9px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="brand"><div class="sigil">∴</div><div><div class="kicker">Primsims / C · 03 / A</div><h1>Autocatalytic Matter Lab</h1><p>A chemistry-first experiment in persistence, feedback and molecular novelty.</p></div></div>
+ <div class="header-meta">EXPERIMENT <b>03A</b><br>MODEL <b>DISCRETE CHEMISTRY</b><br>STATUS <b id="status">RUNNING</b></div>
+</header>
+<main>
+ <section class="panel">
+  <div class="panel-head"><h2>01 / Reaction vessel</h2><span id="tickLabel">TICK 000000</span></div>
+  <div class="vessel-wrap"><canvas id="vessel"></canvas><div class="vessel-label">STIRRED REACTOR / <b>MOLECULAR VIEW</b></div><div class="overlay-stats"><span>MOLECULES <b id="popLabel">0</b></span><span>REACTIONS <b id="rxLabel">0</b></span><span>SEED <b id="seedLabel">314159</b></span></div></div>
+  <div class="panel-head"><h2>02 / Recent chemistry</h2><span id="eventLabel">WAITING FOR EVENTS</span></div>
+  <div class="log" id="log"><div>Reactor initialised. Waiting for first reaction.</div></div>
+ </section>
+ <aside class="sidebar">
+  <section class="panel"><div class="panel-head"><h2>03 / Experiment outcomes</h2><span>LIVE MEASURES</span></div><div class="metrics">
+   <div class="metric"><small>Species richness</small><strong id="rich">0</strong><em>distinct sequences</em></div>
+   <div class="metric"><small>Longest molecule</small><strong id="long">0</strong><em>monomer units</em></div>
+   <div class="metric"><small>Reaction diversity</small><strong id="diversity">0</strong><em>reaction classes</em></div>
+   <div class="metric"><small>Feedback score</small><strong id="feedback">0.00</strong><em>recurring catalysts*</em></div>
+   <div class="metric"><small>Persistence</small><strong id="persist">0%</strong><em>species surviving window</em></div>
+   <div class="metric"><small>Novelty</small><strong id="novel">0</strong><em>new sequences observed</em></div>
+  </div><div class="readout"><p><b>*Feedback is a proxy, not proof of life.</b> It measures repeated catalyst-associated reaction events. A closed autocatalytic set requires stronger graph and energetic validation.</p><p id="interpretation">The reactor is warming up. No claim of emergence is made from a pretty cluster of dots.</p></div></section>
+  <section class="panel"><div class="panel-head"><h2>04 / Molecular inventory</h2><span>ABCD MONOMERS</span></div><div class="species" id="species"><div class="species-row">No molecular species yet.</div></div></section>
+  <section class="panel"><div class="panel-head"><h2>05 / Reaction topology</h2><span>RECENT REACTANT → PRODUCT LINKS</span></div><div class="network-wrap"><canvas id="network"></canvas></div><div class="network-foot">Nodes = molecular sequences · links = observed transformations · topology is a record, not a causal proof.</div></section>
+ </aside>
+</main>
+<div class="footer"><span>NO AGENTS · NO ORGANISMS · NO SCRIPTED ECOLOGY</span><span>DISCRETE STOCHASTIC MODEL / NOT A PHYSICAL CHEMISTRY PREDICTION</span></div>
+</div>
+<button class="drawer-toggle" id="drawerToggle" aria-expanded="false"><strong>EXPERIMENT CONTROLS</strong><span>SET CONDITIONS · PERTURB · INSPECT ▴</span></button>
+<section class="drawer" id="drawer" aria-label="Experiment controls">
+ <div class="drawer-grid">
+  <div class="control"><label for="feed">Feedstock input <output id="feedOut">0.24</output></label><input id="feed" type="range" min="0" max="1" step=".01" value=".24"><p>Monomer supply per simulation step.</p></div>
+  <div class="control"><label for="temperature">Thermal activation <output id="tempOut">0.55</output></label><input id="temperature" type="range" min="0" max="1" step=".01" value=".55"><p>Raises reaction probability and bond turnover.</p></div>
+  <div class="control"><label for="catalysis">Catalyst influence <output id="catOut">0.65</output></label><input id="catalysis" type="range" min="0" max="1" step=".01" value=".65"><p>How strongly sequence motifs bias reactions.</p></div>
+  <div class="control"><label for="mutation">Copy error rate <output id="mutOut">0.04</output></label><input id="mutation" type="range" min="0" max=".3" step=".005" value=".04"><p>Novelty versus template fidelity.</p></div>
+  <div class="control"><label for="dilution">Dilution / washout <output id="dilOut">0.08</output></label><input id="dilution" type="range" min="0" max=".5" step=".01" value=".08"><p>Continuous removal of molecules.</p></div>
+  <div class="control"><label for="energy">Energy availability <output id="energyOut">0.62</output></label><input id="energy" type="range" min="0" max="1" step=".01" value=".62"><p>External free-energy budget for synthesis.</p></div>
+  <div class="control"><label for="mixing">Mixing intensity <output id="mixOut">0.70</output></label><input id="mixing" type="range" min="0" max="1" step=".01" value=".70"><p>Pair encounter rate in the stirred vessel.</p></div>
+  <div class="control"><label for="seed">Random seed <output id="seedOut">314159</output></label><input id="seed" type="number" min="1" max="999999999" value="314159" class="select"><p>Reset with the same seed to reproduce a run.</p></div>
+ </div>
+ <div class="drawer-actions">
+  <button class="btn primary" id="pause">Pause</button><button class="btn" id="step">Single step</button><button class="btn" id="reset">Reset experiment</button><button class="btn" id="perturb">Perturb reactor</button>
+  <select id="protocol" class="select" style="width:auto"><option value="baseline">Protocol: open reactor</option><option value="closed">Closed feed / no washout</option><option value="highenergy">High-energy synthesis</option><option value="harsh">Harsh turnover</option><option value="quiet">Low-energy persistence</option></select>
+  <button class="btn" id="applyProtocol">Apply protocol</button>
+ </div>
+ <div class="readout"><p><b>Experimental discipline:</b> change one condition at a time, reset to the same seed, and compare trajectories. Perturbation removes a fraction of the current molecular inventory to test recovery. Export records the seed, conditions, event counts and measured outcomes.</p><div class="drawer-actions"><button class="btn" id="export">Export run data (.json)</button><button class="btn" id="copy">Copy experiment summary</button></div></div>
+</section>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('vessel'),ctx=canvas.getContext('2d'),net=$('network'),nctx=net.getContext('2d');
+const COLORS={A:'#b9e36b',B:'#72d9d0',C:'#e9b96d',D:'#df8fb4'};
+const COMPLEMENT={A:'B',B:'A',C:'D',D:'C'};
+const TYPES=['ligation','cleavage','templated copy','catalysed conversion'];
+const state={running:true,tick:0,seed:314159,rng:null,molecules:[],seen:new Set(),events:[],history:[],counts:{ligation:0,cleavage:0,'templated copy':0,'catalysed conversion':0},total:0,novel:0,feedbackHits:0,feedbackAttempts:0,aliveHistory:new Map(),energy:0,protocol:'baseline'};
+const params={feed:.24,temp:.55,cat:.65,mut:.04,dil:.08,energy:.62,mix:.70};
+let raf=0,last=0,acc=0,resizeObserver;
+function rngFrom(seed){let x=seed>>>0;return()=>{x+=0x6D2B79F5;let t=x;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function rand(){return state.rng()}
+function choice(a){return a[Math.floor(rand()*a.length)]}
+function seqColor(s){return COLORS[s[0]]||'#c7d2cb'}
+function addMolecule(seq,x,y,age){if(seq.length<1||seq.length>14)return null;const m={id:state.nextId++,seq,x:x==null?rand():x,y:y==null?rand():y,age:age||0,phase:rand()*6.28};state.molecules.push(m);if(!state.seen.has(seq)){state.seen.add(seq);state.novel++}return m}
+function seedInventory(){for(let i=0;i<70;i++)addMolecule(choice(['A','B','C','D']));for(let i=0;i<18;i++){const a=choice(['A','B','C','D']);addMolecule(a+COMPLEMENT[a])}for(let i=0;i<8;i++)addMolecule(choice(['A','C'])+choice(['B','D'])+choice(['A','C']))}
+function motifScore(a,b){let score=0;const joined=a+'|'+b;for(const m of state.molecules){if(m.seq.length>=3&&joined.includes(m.seq.slice(0,3)))score+=1;if(score>=4)break}return Math.min(1,score/4)}
+function catalystPresent(a,b){const joined=a+'|'+b;let score=0;for(const m of state.molecules){if(m.seq.length>=3&&(joined.includes(m.seq.slice(0,3))||joined.includes(m.seq.slice(-3))))score++}return Math.min(1,score/5)}
+function complementary(a,b){let matches=0,n=Math.min(a.length,b.length);for(let i=0;i<n;i++)if(COMPLEMENT[a[i]]===b[i])matches++;return n?matches/n:0}
+function logEvent(text){state.events.unshift({tick:state.tick,text});if(state.events.length>9)state.events.pop();$('log').innerHTML=state.events.map(e=>'<div><time>'+String(e.tick).padStart(6,'0')+'</time>'+e.text+'</div>').join('');$('eventLabel').textContent=state.events.length?'LAST '+state.events[0].tick:'WAITING'}
+function removeAt(i){const m=state.molecules[i];state.molecules.splice(i,1);return m}
+function reaction(){
+ if(state.molecules.length<2)return;
+ const attempts=Math.max(1,Math.floor(4+params.mix*18));
+ for(let k=0;k<attempts;k++){
+  const i=Math.floor(rand()*state.molecules.length),j=Math.floor(rand()*state.molecules.length);if(i===j||!state.molecules[i]||!state.molecules[j])continue;
+  const a=state.molecules[i],b=state.molecules[j],cat=catalystPresent(a.seq,b.seq),thermal=.15+params.temp*.85,energy=params.energy;
+  const pL=(.008+params.temp*.055)*(0.2+params.cat*cat)*(0.3+energy);
+  const pC=(.003+params.cat*.055)*cat*thermal;
+  const pR=(.003+params.temp*.025)*(1-params.energy*.55);
+  if(a.seq.length+b.seq.length<=14&&rand()<pL){
+   const join=a.seq+b.seq;if(rand()<.5){a.seq=join;a.age=0;removeAt(j>i?j:j)}else{b.seq=join;b.age=0;removeAt(i)}
+   state.counts.ligation++;state.total++;state.energy=Math.max(0,state.energy-join.length*.03);state.feedbackAttempts++;if(cat>.15)state.feedbackHits++;
+   if(!state.seen.has(join))logEvent('Ligation produced '+join+' ('+join.length+' units).');
+   addSeen(join);break;
+  }
+  if(a.seq.length>=3&&rand()<pR){
+   const cut=1+Math.floor(rand()*(a.seq.length-1)),left=a.seq.slice(0,cut),right=a.seq.slice(cut);
+   a.seq=left;addMolecule(right,a.x+(.02-rand()*.04),a.y+(.02-rand()*.04));state.counts.cleavage++;state.total++;state.energy=Math.min(1,state.energy+.012);
+   if(rand()<.2)logEvent('Hydrolysis split a '+(left.length+right.length)+'-unit molecule.');break;
+  }
+  if(a.seq.length>=3&&b.seq.length>=3&&rand()<pC){
+   const fit=complementary(a.seq,b.seq);if(fit>.52&&energy>.08){
+    const template=fit>.8?a:b,copy=template.seq.split('');for(let z=0;z<copy.length;z++)if(rand()<params.mut)copy[z]=choice(['A','B','C','D']);
+    const product=copy.join('');addMolecule(product,template.x+(rand()-.5)*.08,template.y+(rand()-.5)*.08);state.counts['templated copy']++;state.total++;state.energy=Math.max(0,state.energy-.035*product.length);state.feedbackAttempts++;if(cat>.1)state.feedbackHits++;
+    if(!state.seen.has(product))logEvent('Template-assisted synthesis produced '+product+'.');break;
+   }
+  }
+  if(cat>.35&&rand()<pC*.6&&a.seq.length>=2){
+   const pos=Math.floor(rand()*a.seq.length),chars=a.seq.split('');chars[pos]=COMPLEMENT[chars[pos]];const product=chars.join('');a.seq=product;state.counts['catalysed conversion']++;state.total++;state.feedbackAttempts++;state.feedbackHits++;break;
+  }
+ }
+}
+function addSeen(seq){if(!state.seen.has(seq)){state.seen.add(seq);state.novel++}}
+function feed(){const n=Math.floor(params.feed*5)+(rand()<params.feed*5?1:0);for(let i=0;i<n;i++)addMolecule(choice(['A','B','C','D']))}
+function washout(){const p=params.dil*.035;for(let i=state.molecules.length-1;i>=0;i--){if(rand()<p)removeAt(i)}}
+function step(){
+ state.tick++;feed();const rounds=Math.min(160,Math.max(10,Math.floor(state.molecules.length*.35)));for(let i=0;i<rounds;i++)reaction();
+ washout();for(const m of state.molecules)m.age++;
+ if(state.molecules.length>800){state.molecules.splice(0,state.molecules.length-800)}
+ if(state.tick%30===0){const counts=speciesCounts();for(const [s,c] of counts)state.aliveHistory.set(s,(state.aliveHistory.get(s)||0)+1);if(state.aliveHistory.size>300)state.aliveHistory.delete(state.aliveHistory.keys().next().value)}
+ if(state.tick%5===0)renderMetrics();
+}
+function speciesCounts(){const m=new Map();for(const x of state.molecules)m.set(x.seq,(m.get(x.seq)||0)+1);return m}
+function feedbackScore(){return state.feedbackAttempts?state.feedbackHits/state.feedbackAttempts:0}
+function persistence(){if(!state.aliveHistory.size)return 0;let n=0;for(const v of state.aliveHistory.values())if(v>=2)n++;return n/state.aliveHistory.size}
+function renderMetrics(){
+ const counts=speciesCounts(),rich=counts.size,long=Math.max(0,...Array.from(counts.keys()).map(s=>s.length)),div=Object.values(state.counts).filter(x=>x>0).length;
+ $('rich').textContent=rich;$('long').textContent=long;$('diversity').textContent=div+'/4';$('feedback').textContent=feedbackScore().toFixed(2);$('persist').textContent=Math.round(persistence()*100)+'%';$('novel').textContent=state.novel;
+ $('tickLabel').textContent='TICK '+String(state.tick).padStart(6,'0');$('popLabel').textContent=state.molecules.length;$('rxLabel').textContent=state.total;$('seedLabel').textContent=state.seed;
+ const ranked=Array.from(counts.entries()).sort((a,b)=>b[1]-a[1]).slice(0,14),max=ranked[0]?.[1]||1;
+ $('species').innerHTML=ranked.map(([s,c])=>'<div class="species-row"><span class="seq" style="color:'+seqColor(s)+'">'+s+'</span><span class="bar"><i style="width:'+(c/max*100)+'%"></i></span><span class="count">'+c+'</span></div>').join('')||'<div class="species-row">No molecules currently present.</div>';
+ let interpretation='A diverse inventory is not an autocatalytic set. Check whether catalysts repeatedly support reactions and whether the network survives perturbation.';
+ if(state.molecules.length<20)interpretation='The reactor is close to extinction. Increase feed or energy, or reduce washout. This is a parameter outcome, not a failure of the interface.';
+ else if(feedbackScore()>.35&&rich>8)interpretation='Catalyst-associated reactions are recurring amid a diverse molecular inventory. Test whether this feedback persists after a strong perturbation.';
+ else if(rich>30)interpretation='Novel molecular sequences are accumulating. High diversity can still be chemically aimless; inspect persistence and feedback together.';
+ $('interpretation').textContent=interpretation;
+}
+function resize(c,context){const r=c.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);c.width=Math.max(1,Math.floor(r.width*d));c.height=Math.max(1,Math.floor(r.height*d));context.setTransform(d,0,0,d,0,0);return{w:r.width,h:r.height}}
+let vw=1,vh=1,nw=1,nh=1;
+function drawVessel(){
+ const d=resize(canvas,ctx);vw=d.w;vh=d.h;ctx.clearRect(0,0,vw,vh);
+ const g=ctx.createRadialGradient(vw*.5,vh*.52,10,vw*.5,vh*.52,Math.max(vw,vh)*.65);g.addColorStop(0,'#18271f');g.addColorStop(.72,'#0c1416');g.addColorStop(1,'#080d12');ctx.fillStyle=g;ctx.fillRect(0,0,vw,vh);
+ ctx.strokeStyle='#2c3c31';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(vw/2,vh/2,vw*.43,vh*.41,0,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.ellipse(vw/2,vh*.11,vw*.43,vh*.045,0,0,Math.PI*2);ctx.stroke();
+ for(let i=0;i<state.molecules.length;i++){const m=state.molecules[i],x=vw*(.07+m.x*.86),y=vh*(.09+m.y*.82),r=2.2+Math.min(3,m.seq.length*.18),phase=m.phase+state.tick*.012;
+  ctx.globalAlpha=.25;ctx.strokeStyle=seqColor(m.seq);ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,r+2+Math.sin(phase)*1.5,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=.9;
+  for(let j=0;j<m.seq.length;j++){const a=phase+j*1.5,px=x+Math.cos(a)*r*(.55+j*.12),py=y+Math.sin(a)*r*(.55+j*.12);ctx.fillStyle=COLORS[m.seq[j]];ctx.beginPath();ctx.arc(px,py,1.6,0,Math.PI*2);ctx.fill()}
+ }
+ ctx.globalAlpha=1;
+}
+function drawNetwork(){
+ const d=resize(net,nctx);nw=d.w;nh=d.h;nctx.clearRect(0,0,nw,nh);nctx.fillStyle='#0a1015';nctx.fillRect(0,0,nw,nh);
+ const counts=speciesCounts(),nodes=Array.from(counts.keys()).sort((a,b)=>counts.get(b)-counts.get(a)).slice(0,18);if(!nodes.length)return;
+ const positions=new Map();nodes.forEach((s,i)=>{const a=i/nodes.length*Math.PI*2;positions.set(s,{x:nw/2+Math.cos(a)*Math.min(nw,nh)*.34,y:nh/2+Math.sin(a)*Math.min(nw,nh)*.34})});
+ for(const e of state.history.slice(-70)){if(!positions.has(e.from)||!positions.has(e.to))continue;const a=positions.get(e.from),b=positions.get(e.to);nctx.strokeStyle=e.type==='templated copy'?'#b9e36b55':'#72d9d044';nctx.lineWidth=1;nctx.beginPath();nctx.moveTo(a.x,a.y);nctx.lineTo(b.x,b.y);nctx.stroke()}
+ for(const s of nodes){const p=positions.get(s),r=3+Math.min(5,counts.get(s)*.4);nctx.fillStyle=seqColor(s);nctx.globalAlpha=.85;nctx.beginPath();nctx.arc(p.x,p.y,r,0,Math.PI*2);nctx.fill();nctx.globalAlpha=1;nctx.fillStyle='#aab8af';nctx.font='9px monospace';nctx.textAlign='center';nctx.fillText(s.slice(0,7),p.x,p.y+14)}
+}
+function recordLink(from,to,type){state.history.push({from,to,type,tick:state.tick});if(state.history.length>500)state.history.shift()}
+function perturb(){const before=state.molecules.length;for(let i=state.molecules.length-1;i>=0;i--)if(rand()<.62)removeAt(i);state.energy*=.7;logEvent('PERTURBATION: removed ~62% of molecular inventory ('+before+' → '+state.molecules.length+').');renderMetrics()}
+function reset(){state.running=false;state.tick=0;state.seed=Math.max(1,Math.floor(Number($('seed').value)||314159));state.rng=rngFrom(state.seed);state.molecules=[];state.seen=new Set();state.events=[];state.history=[];state.counts={ligation:0,cleavage:0,'templated copy':0,'catalysed conversion':0};state.total=0;state.novel=0;state.feedbackHits=0;state.feedbackAttempts=0;state.aliveHistory=new Map();state.energy=.5;state.nextId=1;seedInventory();logEvent('Fresh run initialised with seed '+state.seed+'.');renderMetrics();drawVessel();drawNetwork();state.running=true;$('pause').textContent='Pause';$('status').textContent='RUNNING'}
+function applyProtocol(){const p=$('protocol').value;state.protocol=p;
+ const sets={baseline:[.24,.55,.65,.04,.08,.62,.7],closed:[.28,.48,.7,.025,0,.65,.65],highenergy:[.42,.82,.72,.08,.04,.95,.8],harsh:[.34,.9,.3,.12,.28,.75,.9],quiet:[.12,.2,.7,.015,.025,.35,.45]};
+ const keys=['feed','temp','cat','mut','dil','energy','mix'];keys.forEach((k,i)=>{params[k]=sets[p][i];const el=$({feed:'feed',temp:'temperature',cat:'catalysis',mut:'mutation',dil:'dilution',energy:'energy',mix:'mixing'}[k]);el.value=params[k];updateControl(k)});logEvent('Protocol changed to '+p+'. Reset recommended for clean comparison.')}
+function updateControl(k){const map={feed:['feed','feedOut'],temp:['temperature','tempOut'],cat:['catalysis','catOut'],mut:['mutation','mutOut'],dil:['dilution','dilOut'],energy:['energy','energyOut'],mix:['mixing','mixOut']};const pair=map[k];params[k]=Number($(pair[0]).value);$(pair[1]).textContent=params[k].toFixed(2)}
+function exportData(){const counts=speciesCounts();const data={project:'C/3/A Autocatalytic Matter Lab',model:'discrete stochastic sequence chemistry; exploratory toy model, not physical chemistry',seed:state.seed,tick:state.tick,protocol:state.protocol,parameters:params,outcomes:{molecules:state.molecules.length,speciesRichness:counts.size,longestMolecule:Math.max(0,...Array.from(counts.keys()).map(s=>s.length)),reactionCounts:state.counts,totalReactions:state.total,feedbackProxy:feedbackScore(),persistenceProxy:persistence(),novelSequences:state.novel},inventory:Array.from(counts.entries()).map(([sequence,count])=>({sequence,count})),networkEdges:state.history};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='c3a-run-'+state.seed+'-'+state.tick+'.json';a.click();URL.revokeObjectURL(url)}
+function summary(){const c=speciesCounts();return 'C/3/A Autocatalytic Matter Lab\nSeed: '+state.seed+'\nTick: '+state.tick+'\nMolecules: '+state.molecules.length+'\nSpecies: '+c.size+'\nLongest molecule: '+Math.max(0,...Array.from(c.keys()).map(s=>s.length))+'\nReactions: '+state.total+'\nFeedback proxy: '+feedbackScore().toFixed(3)+'\nPersistence proxy: '+persistence().toFixed(3)+'\nParameters: '+JSON.stringify(params)}
+function frame(t){if(!state.running){raf=0;return}if(!last)last=t;acc+=Math.min(100,t-last);last=t;let n=0;while(acc>80&&n<8){step();acc-=80;n++}drawVessel();if(state.tick%3===0)drawNetwork();raf=requestAnimationFrame(frame)}
+function toggleRun(){state.running=!state.running;$('pause').textContent=state.running?'Pause':'Resume';$('status').textContent=state.running?'RUNNING':'PAUSED';if(state.running){last=0;raf=requestAnimationFrame(frame)}else{cancelAnimationFrame(raf);raf=0}}
+$('drawerToggle').addEventListener('click',()=>{const open=$('drawer').classList.toggle('open');$('drawerToggle').setAttribute('aria-expanded',String(open));$('drawerToggle').querySelector('span').textContent=open?'TAP TO MINIMISE ▾':'SET CONDITIONS · PERTURB · INSPECT ▴'});
+$('pause').addEventListener('click',toggleRun);$('step').addEventListener('click',()=>{if(state.running)toggleRun();step();drawVessel();drawNetwork()});$('reset').addEventListener('click',reset);$('perturb').addEventListener('click',perturb);$('applyProtocol').addEventListener('click',applyProtocol);$('export').addEventListener('click',exportData);
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(summary());$('copy').textContent='Copied';setTimeout(()=>{$('copy').textContent='Copy experiment summary'},1200)}catch(e){logEvent('Clipboard unavailable in this browser. Use export instead.')}});
+[['feed','feedOut','feed'],['temperature','tempOut','temp'],['catalysis','catOut','cat'],['mutation','mutOut','mut'],['dilution','dilOut','dil'],['energy','energyOut','energy'],['mixing','mixOut','mix']].forEach(([id,out,k])=>$(id).addEventListener('input',()=>{params[k]=Number($(id).value);$(out).textContent=params[k].toFixed(2)}));
+$('seed').addEventListener('input',()=>{$('seedOut').textContent=$('seed').value});
+if('ResizeObserver'in window){resizeObserver=new ResizeObserver(()=>{drawVessel();drawNetwork()});resizeObserver.observe(canvas.parentElement);resizeObserver.observe(net.parentElement)}else window.addEventListener('resize',()=>{drawVessel();drawNetwork()});
+reset();raf=requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
