@@ -1,7 +1,17 @@
 # C / 4 / A — Reaction-Diffusion Atlas
 
-**Ethos:** continuous nonlinear field dynamics. No molecules, organisms or graph-evolving pathways.
+**Ethos:** continuous nonlinear field dynamics, independent of the molecular-sequence chemistry in C3A.
 
-A Gray–Scott-style two-field reaction-diffusion system explores spots, stripes, waves and spatial pattern transitions. Controls alter feed, kill and diffusion rates; presets change initial conditions. Perturbations inject local activator pulses. Export includes both scalar fields and run parameters.
+## Round 1 upgrade
+- Three coupled scalar fields: substrate, activator and inhibitor/memory.
+- Local nonlinear reaction terms and diffusion.
+- Selectable periodic, reflective and fixed-value boundary handling.
+- Spots, stripes, wavefront and noise initial conditions.
+- Local perturbation pulses and export of complete scalar fields.
+- Live heuristic pattern classification and field statistics.
 
-This is a mathematical pattern model, not a calibrated chemical mixture or a specific biological morphogenesis model.
+## Interpretation
+Pattern labels are descriptive heuristics, not formal bifurcation analysis. The fields are dimensionless and the reaction terms are phenomenological. This is not a calibrated chemical or biological model.
+
+## Next research direction
+Parameter sweeps, transition detection, spatial statistics and multi-resolution rendering.
