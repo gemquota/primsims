@@ -15,3 +15,15 @@ The directed-cycle diagnostic detects graph cycles only. It does **not** establi
 
 ## Experiments
 Compare identical seeds across diffusion/mixing, catalyst influence and washout. Apply inventory perturbations and inspect whether local reaction structures and graph cycles persist.
+
+## Second upgrade · spatial hybrid chemistry
+
+The page now contains a separate round-two experimental engine alongside the original discrete reactor.
+
+- Selectable particle, field-labelled and hybrid modes.
+- Multiple spatial zones with resource gradients and barrier-limited exchange.
+- Dynamic species and reaction-rule growth.
+- Separate graph-cycle, catalyst-regeneration and reaction-family balance diagnostics.
+- Perturbation, single-step control and JSON export.
+
+**Scientific limits:** the zone pools are coarse-grained, and reaction-family balance is only a bookkeeping proxy. This build does not yet perform atom-resolved elemental conservation, formal autocatalytic-set closure proofs, confidence intervals, or calibrated chemical kinetics. The combined diagnostic is a screening score, not a probability.
