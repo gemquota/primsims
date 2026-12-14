@@ -107,7 +107,9 @@ function reaction(){
  if(state.molecules.length<2)return;
  const attempts=Math.max(1,Math.floor(4+params.mix*18));
  for(let k=0;k<attempts;k++){
-  const i=Math.floor(rand()*state.molecules.length),j=Math.floor(rand()*state.molecules.length);if(i===j||!state.molecules[i]||!state.molecules[j])continue;
+  const i=Math.floor(rand()*state.molecules.length);let j=-1,best=Infinity;
+  for(let q=0;q<Math.min(18,state.molecules.length);q++){const candidate=Math.floor(rand()*state.molecules.length);if(candidate===i)continue;const u=state.molecules[i],v=state.molecules[candidate],d=Math.hypot(u.x-v.x,u.y-v.y);if(d<best){best=d;j=candidate}}
+  if(j<0||best>.22+params.mix*.2||!state.molecules[i]||!state.molecules[j])continue;
   const a=state.molecules[i],b=state.molecules[j],cat=catalystPresent(a.seq,b.seq),thermal=.15+params.temp*.85,energy=params.energy;
   const pL=(.008+params.temp*.055)*(0.2+params.cat*cat)*(0.3+energy);
   const pC=(.003+params.cat*.055)*cat*thermal;
@@ -138,8 +140,25 @@ function reaction(){
 function addSeen(seq){if(!state.seen.has(seq)){state.seen.add(seq);state.novel++}}
 function feed(){const n=Math.floor(params.feed*5)+(rand()<params.feed*5?1:0);for(let i=0;i<n;i++)addMolecule(choice(['A','B','C','D']))}
 function washout(){const p=params.dil*.035;for(let i=state.molecules.length-1;i>=0;i--){if(rand()<p)removeAt(i)}}
+function diffuse(){
+ const thermal=.0008+params.temp*.004, drift=.0015+params.mix*.003;
+ for(const m of state.molecules){
+  const dx=(rand()-.5)*thermal,dy=(rand()-.5)*thermal;
+  const gx=.5-m.x,gy=.5-m.y,gl=Math.hypot(gx,gy)||1;
+  m.x=Math.max(.025,Math.min(.975,m.x+dx+gx/gl*drift*.08));
+  m.y=Math.max(.025,Math.min(.975,m.y+dy+gy/gl*drift*.08));
+  m.phase+=.025+params.temp*.04;
+ }
+}
+function closureAnalysis(){
+ const adj=new Map();
+ for(const e of state.history){if(!adj.has(e.from))adj.set(e.from,new Set());adj.get(e.from).add(e.to)}
+ const keys=Array.from(adj.keys()),cyclic=new Set();
+ for(const start of keys){const stack=[...(adj.get(start)||[])],seen=new Set();let found=false;while(stack.length&&!found){const n=stack.pop();if(n===start){found=true;break}if(seen.has(n))continue;seen.add(n);for(const v of adj.get(n)||[])stack.push(v)}if(found)cyclic.add(start)}
+ return {nodes:keys.length,cyclicNodes:cyclic.size,cycleCoverage:keys.length?cyclic.size/keys.length:0,edges:state.history.length};
+}
 function step(){
- state.tick++;feed();const rounds=Math.min(160,Math.max(10,Math.floor(state.molecules.length*.35)));for(let i=0;i<rounds;i++)reaction();
+ state.tick++;feed();diffuse();const rounds=Math.min(160,Math.max(10,Math.floor(state.molecules.length*.35)));for(let i=0;i<rounds;i++)reaction();
  washout();for(const m of state.molecules)m.age++;
  if(state.molecules.length>800){state.molecules.splice(0,state.molecules.length-800)}
  if(state.tick%30===0){const counts=speciesCounts();for(const [s,c] of counts)state.aliveHistory.set(s,(state.aliveHistory.get(s)||0)+1);if(state.aliveHistory.size>300)state.aliveHistory.delete(state.aliveHistory.keys().next().value)}
@@ -154,7 +173,7 @@ function renderMetrics(){
  $('tickLabel').textContent='TICK '+String(state.tick).padStart(6,'0');$('popLabel').textContent=state.molecules.length;$('rxLabel').textContent=state.total;$('seedLabel').textContent=state.seed;
  const ranked=Array.from(counts.entries()).sort((a,b)=>b[1]-a[1]).slice(0,14),max=ranked[0]?.[1]||1;
  $('species').innerHTML=ranked.map(([s,c])=>'<div class="species-row"><span class="seq" style="color:'+seqColor(s)+'">'+s+'</span><span class="bar"><i style="width:'+(c/max*100)+'%"></i></span><span class="count">'+c+'</span></div>').join('')||'<div class="species-row">No molecules currently present.</div>';
- let interpretation='A diverse inventory is not an autocatalytic set. Check whether catalysts repeatedly support reactions and whether the network survives perturbation.';
+ let interpretation='A diverse inventory is not an autocatalytic set. Inspect directed reaction cycles, local persistence and perturbation recovery; a graph cycle alone is not chemical closure.';
  if(state.molecules.length<20)interpretation='The reactor is close to extinction. Increase feed or energy, or reduce washout. This is a parameter outcome, not a failure of the interface.';
  else if(feedbackScore()>.35&&rich>8)interpretation='Catalyst-associated reactions are recurring amid a diverse molecular inventory. Test whether this feedback persists after a strong perturbation.';
  else if(rich>30)interpretation='Novel molecular sequences are accumulating. High diversity can still be chemically aimless; inspect persistence and feedback together.';
@@ -187,7 +206,7 @@ function applyProtocol(){const p=$('protocol').value;state.protocol=p;
  const sets={baseline:[.24,.55,.65,.04,.08,.62,.7],closed:[.28,.48,.7,.025,0,.65,.65],highenergy:[.42,.82,.72,.08,.04,.95,.8],harsh:[.34,.9,.3,.12,.28,.75,.9],quiet:[.12,.2,.7,.015,.025,.35,.45]};
  const keys=['feed','temp','cat','mut','dil','energy','mix'];keys.forEach((k,i)=>{params[k]=sets[p][i];const el=$({feed:'feed',temp:'temperature',cat:'catalysis',mut:'mutation',dil:'dilution',energy:'energy',mix:'mixing'}[k]);el.value=params[k];updateControl(k)});logEvent('Protocol changed to '+p+'. Reset recommended for clean comparison.')}
 function updateControl(k){const map={feed:['feed','feedOut'],temp:['temperature','tempOut'],cat:['catalysis','catOut'],mut:['mutation','mutOut'],dil:['dilution','dilOut'],energy:['energy','energyOut'],mix:['mixing','mixOut']};const pair=map[k];params[k]=Number($(pair[0]).value);$(pair[1]).textContent=params[k].toFixed(2)}
-function exportData(){const counts=speciesCounts();const data={project:'C/3/A Autocatalytic Matter Lab',model:'discrete stochastic sequence chemistry; exploratory toy model, not physical chemistry',seed:state.seed,tick:state.tick,protocol:state.protocol,parameters:params,outcomes:{molecules:state.molecules.length,speciesRichness:counts.size,longestMolecule:Math.max(0,...Array.from(counts.keys()).map(s=>s.length)),reactionCounts:state.counts,totalReactions:state.total,feedbackProxy:feedbackScore(),persistenceProxy:persistence(),novelSequences:state.novel},inventory:Array.from(counts.entries()).map(([sequence,count])=>({sequence,count})),networkEdges:state.history};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='c3a-run-'+state.seed+'-'+state.tick+'.json';a.click();URL.revokeObjectURL(url)}
+function exportData(){const counts=speciesCounts(),closure=closureAnalysis();const data={project:'C/3/A Autocatalytic Matter Lab',model:'discrete stochastic sequence chemistry; exploratory toy model, not physical chemistry',seed:state.seed,tick:state.tick,protocol:state.protocol,parameters:params,outcomes:{networkClosure:closureAnalysis(),molecules:state.molecules.length,speciesRichness:counts.size,longestMolecule:Math.max(0,...Array.from(counts.keys()).map(s=>s.length)),reactionCounts:state.counts,totalReactions:state.total,feedbackProxy:feedbackScore(),persistenceProxy:persistence(),novelSequences:state.novel},inventory:Array.from(counts.entries()).map(([sequence,count])=>({sequence,count})),networkClosure:closure,networkEdges:state.history};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='c3a-run-'+state.seed+'-'+state.tick+'.json';a.click();URL.revokeObjectURL(url)}
 function summary(){const c=speciesCounts();return 'C/3/A Autocatalytic Matter Lab\nSeed: '+state.seed+'\nTick: '+state.tick+'\nMolecules: '+state.molecules.length+'\nSpecies: '+c.size+'\nLongest molecule: '+Math.max(0,...Array.from(c.keys()).map(s=>s.length))+'\nReactions: '+state.total+'\nFeedback proxy: '+feedbackScore().toFixed(3)+'\nPersistence proxy: '+persistence().toFixed(3)+'\nParameters: '+JSON.stringify(params)}
 function frame(t){if(!state.running){raf=0;return}if(!last)last=t;acc+=Math.min(100,t-last);last=t;let n=0;while(acc>80&&n<8){step();acc-=80;n++}drawVessel();if(state.tick%3===0)drawNetwork();raf=requestAnimationFrame(frame)}
 function toggleRun(){state.running=!state.running;$('pause').textContent=state.running?'Pause':'Resume';$('status').textContent=state.running?'RUNNING':'PAUSED';if(state.running){last=0;raf=requestAnimationFrame(frame)}else{cancelAnimationFrame(raf);raf=0}}
