@@ -2,22 +2,18 @@
 
 **Ethos:** pathways, not particles. The unit of competition is a reaction edge in a changing graph.
 
-[Launch the experiment](./)
+## Upgrade 1
+- Network nodes now carry independent stability and specificity traits.
+- Edge selection combines throughput, a resource-efficiency proxy and pathway robustness.
+- Edge mutation independently perturbs rate, cost and endpoint wiring.
+- New intermediate nodes receive independently sampled traits.
+- Exports include the selection-model description and mean node traits.
 
 ## Research question
-Can reaction networks acquire higher product throughput under resource limitation through pathway-level variation and selection, without introducing organisms or agents?
+Can network topology and pathway traits evolve under competing resource, throughput and robustness pressures?
 
-## Model
-Abstract molecular species are graph nodes. Directed reaction pathways are edges with rates and maintenance costs. Shared resources limit throughput. At selection intervals, lower-scoring edges are removed and surviving pathways can be perturbed or duplicated. Mutation can add new intermediate species.
-
-## Controls and measurements
-Resource replenishment, mutation pressure, maintenance cost, selection strength and initial graph topology. Measurements include pathway count, mean pathway score, resource pool, graph diversity, product flux and extinctions. Runs export graph state and conditions as JSON.
-
-## Limits
-This is a graph-evolution toy model, not a calibrated chemical kinetics model. Pathway scores are heuristic and the current implementation is not a proof of chemical autocatalysis, open-ended evolution or life. Explicit stoichiometry and mass balance are absent.
+## Model limits
+Fitness remains heuristic, not a measure of chemical free energy. Graph mutation is not molecular evolution and no stoichiometric or atom-balance constraints are enforced. This is an exploratory network model, not evidence of open-ended evolution or life.
 
 ## Experiments
-1. Compare sparse, meshed and deep initial graphs.
-2. Sweep mutation and selection pressure.
-3. Apply resource shocks and measure recovery.
-4. Add deterministic seeds, lineage tracking, network closure tests and matched-run statistics.
+Compare sparse, mesh and deep topologies. Sweep mutation and selection strength, shock the resource pool, and inspect whether robustness trades off against throughput and resource efficiency.
