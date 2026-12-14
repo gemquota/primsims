@@ -16,3 +16,15 @@ Morphotypes and stress are phenomenological shape rules, not a continuum membran
 
 ## Experiments
 Sweep permeability and tension, then compare retention, stress and division. Test whether a morphology transition improves product retention or merely changes the visual boundary.
+
+## Second upgrade · coupled compartment morphogenesis
+
+A second independent engine is added beside the original boundary experiment.
+
+- Vesicle, sheet, tube, lobed and nested morphotypes.
+- Coupled membrane stress, transport, permeability and growth.
+- Configurable division threshold and population size.
+- Matched unbounded-pool comparison for product retention.
+- Resource pulse, step/pause controls and JSON export.
+
+**Scientific limits:** this is a 2D phenomenological model. Membranes are rendered contours rather than finite-element surfaces; transport is lumped, and the unbounded pool is a simplified control rather than a spatially matched reaction-diffusion solver.
