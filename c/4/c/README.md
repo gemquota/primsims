@@ -15,3 +15,12 @@ The model is a phenomenological phase-oscillator network. The order parameter is
 
 ## Next research direction
 Formal chimera detection, graph motifs, multilayer coupling, statistical ensemble runs and reproducible bifurcation maps.
+
+## Round 2 · multidomain oscillator ecology
+- Selectable phase, amplitude and pulse/relaxation-style oscillator families.
+- Ring, modular and random initial network topologies, with adaptive edge rewiring.
+- Independent mutation of oscillator frequency traits.
+- Global synchrony, local-coherence spread and amplitude-variance detectors.
+- Chimera candidate score, transition markers, perturbation and JSON export.
+
+**Limits:** the chimera score is heuristic, not a formal detector. Transition replay reconstructs a perturbation from a marker rather than restoring a full saved state. The pulse family is a simplified relaxation-style amplitude rule. CPU simulation only; GPU acceleration remains unimplemented pending profiling.
