@@ -16,3 +16,11 @@ This is a 2D phenomenological cell model. Forces, signalling and regulatory dyna
 
 ## Next research direction
 Explicit membrane geometry, cell shape, oriented division, apoptosis, regeneration and reproducible lineage statistics.
+
+## Round 2 · hybrid tissue development
+- Selectable particle, contour and state-triggered hybrid cell geometry.
+- Coupled local chemical signalling, regulatory state, differentiation and mechanical interactions.
+- Division events retain parent/child lineage records.
+- Geometry switching, signal perturbation, lineage-event replay marker and JSON export.
+
+**Limits:** contours are rendering approximations and mechanics remain phenomenological, not finite-element or level-set mechanics. Replay focuses a recorded event but does not reconstruct a complete historical state. Population controls cap cell count; no GPU backend is implemented. CPU execution is retained pending measured GPU benefit.
