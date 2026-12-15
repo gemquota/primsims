@@ -7,9 +7,11 @@ C5B integrates C4B morphogenetic development and C4C collective oscillator netwo
 - Internal regulatory feedback that drives intrinsic phase and amplitude dynamics.
 - Local chemical-like signalling, inherited gene-state vectors and mutation.
 - Adhesion/repulsion mechanics, motility, shape changes and lineage-preserving division.
+- Per-entity phase, amplitude and pulse/relaxation oscillator families, with inherited and mutating family traits.
+- Selectable particle, contour and hybrid geometry.
 - Adaptive weighted network coupling, rewiring, link growth and deletion.
 - Resource sharing, competition through resource limitation and exploratory predatory interactions.
-- Adaptive entity budget, deterministic seed, perturbation, exact checkpoint restoration and JSON export.
+- Adaptive entity budget, deterministic seed, perturbation, exact checkpoint restoration, explicit lineage-event records and JSON export.
 
 ## Collective analysis
 - Global phase synchrony.
