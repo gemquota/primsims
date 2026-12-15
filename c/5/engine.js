@@ -7,7 +7,7 @@ function seeded(s){let x=s>>>0;return()=>{x+=0x6D2B79F5;let z=x;z=Math.imul(z^z>
 let W=1000,H=620,dpr=1;
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,1.6);cv.width=Math.max(1,Math.round(r.width*dpr));cv.height=Math.max(1,Math.round(r.height*dpr));W=cv.width;H=cv.height;draw()}
 new ResizeObserver(resize).observe(cv);
-const controls=kind==='a'?['chem','field','boundary','reaction','mutation','topology','selection','permeability','growth','energy','budget','speed']:['entityMix','development','mechanics','oscillation','topology','mutation','selection','ecology','budget','speed'];
+const controls=kind==='a'?['chem','field','boundary','reaction','mutation','topology','selection','permeability','growth','energy','seed','budget','speed']:['entityMix','development','mechanics','oscillation','topology','mutation','selection','ecology','seed','budget','speed'];
 const val=id=>+$(id).value, str=id=>$(id).value;
 function log(s){events.unshift({tick,text:s});if(events.length>80)events.pop();$('events').innerHTML=events.slice(0,12).map(e=>'<div><time>'+e.tick+'</time>'+e.text+'</div>').join('')}
 function initField(){field=Array.from({length:fw*fh},(_,i)=>{let x=i%fw/fw,y=Math.floor(i/fw)/fh,mode=$('field')?.value||'Gradient field',base=mode==='Patchy niches'?(Math.sin(x*19)*Math.cos(y*17)>.15?.8:.18):mode==='Layered regions'?(y<.33?.82:y<.66?.48:.16):.35+.22*Math.sin(x*8)*Math.cos(y*7);return {energy:clamp(base+range(-.08,.08)),nutrient:range(.25,.8),signal:0}})}
