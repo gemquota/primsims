@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), cv=$('world'),ctx=cv.getContext('2d'),kind=document.body.dataset.world;
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),cl=clamp,TAU=Math.PI*2;
 let seed=314159,rng,run=true,tick=0,simTime=0,last=0,acc=0,raf=0,entities=[],edges=[],events=[],snapshots=[],nextId=1,field=[],fw=64,fh=40,stats={},generation=0,energyPool=0,extinctions=0;
 const rand=()=>rng(),range=(a,b)=>a+rand()*(b-a),pick=a=>a[Math.floor(rand()*a.length)];
 function seeded(s){let x=s>>>0;return()=>{x+=0x6D2B79F5;let z=x;z=Math.imul(z^z>>>15,z|1);z^=z+Math.imul(z^z>>>7,z|61);return((z^z>>>14)>>>0)/4294967296}}
@@ -79,7 +79,7 @@ function stepB(){
 }
 function step(){if(kind==='a')stepA();else stepB();tick++;simTime+=1/60;if(tick%5===0)update()}
 function draw(){
- ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle=kind==='a'?'#071416':'#100f1d';ctx.fillRect(0,0,cv.width,cv.height);ctx.save();ctx.scale(cv.width/W,cv.height/H);
+ ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle=kind==='a'?'#071416':'#100f1d';ctx.fillRect(0,0,cv.width,cv.height);if(kind==='a'&&!field.length)return;ctx.save();ctx.scale(cv.width/W,cv.height/H);
  if(kind==='a'){for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let f=field[y*fw+x];ctx.fillStyle='rgba(111,213,181,'+(f.energy*.10)+')';ctx.fillRect(x/fw*W,y/fh*H,W/fw+1,H/fh+1)}for(let c of entities.filter(e=>e.r)){ctx.beginPath();ctx.arc(c.x*W,c.y*H,c.r*W,0,TAU);ctx.fillStyle='rgba(93,191,161,.035)';ctx.fill();ctx.strokeStyle='rgba(121,227,190,'+c.integrity*.75+')';ctx.lineWidth=2;ctx.stroke();ctx.beginPath();ctx.arc(c.x*W,c.y*H,c.r*W*(1+c.tension*.08),0,TAU);ctx.strokeStyle='rgba(237,180,111,.35)';ctx.stroke()}if(str('chem')!=='Discrete particles'){for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){let f=field[y*fw+x];if(f.signal>.04){ctx.fillStyle='rgba(221,160,113,'+(Math.min(.3,f.signal*.25)+.015)+')';ctx.fillRect(x/fw*W,y/fh*H,W/fw+1,H/fh+1)}}}if(str('chem')!=='Continuous fields')for(let m of entities.filter(e=>e.seq)){let x=m.x*W,y=m.y*H;ctx.beginPath();ctx.arc(x,y,2.2+Math.min(5,m.seq.length*.32),0,TAU);ctx.fillStyle=({A:'#a9e46f',B:'#71d8d1',C:'#efb66d',D:'#db91bc'})[m.seq[0]];ctx.fill();if(m.seq.length>2){ctx.strokeStyle='#e8f2d8aa';ctx.lineWidth=.7;ctx.stroke()}}}
  else {for(let e of edges){let a=entities[e.a],b=entities[e.b];if(!a||!b)continue;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='rgba(150,154,229,'+(.05+Math.abs(e.w)*.12)+')';ctx.lineWidth=.5+Math.abs(e.w);ctx.stroke()}for(let c of entities){let col=c.type==='progenitor'?'#6edac1':c.type==='intermediate'?'#dc91bc':c.type==='differentiated'?'#efbd72':c.type==='oscillator'?'#9ca9ff':'#83c6ed';let r=c.r*(1+Math.sin(c.phase)*c.amp*.045);ctx.beginPath();ctx.ellipse(c.x,c.y,r*(c.shape==='elongated'?1.5:1),r*(c.shape==='lobed'?.82:1),c.polarity,0,TAU);ctx.fillStyle=col+'38';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.stroke();ctx.beginPath();ctx.arc(c.x,c.y,2+c.amp*2,0,TAU);ctx.fillStyle=col;ctx.fill();}}
  ctx.restore();
