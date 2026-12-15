@@ -16,7 +16,8 @@ function addComp(x,y,r){let c={id:nextId++,x,y,r,form:pick(['vesicle','lobed','t
 function initA(){initField();entities=[];edges=[];bonds=[];assemblyCount=0;events=[];snapshots=[];nextId=1;tick=simTime=generation=extinctions=totalReactions=0;energyPool=60;const n=Math.max(40,Math.floor(25+val('budget')*1.2));for(let i=0;i<n;i++)addMolecule(pick(['A','B','C','D']),range(.08,.92),range(.08,.92));for(let i=0;i<5;i++){let c=addComp(range(.2,.8),range(.2,.8),range(.075,.12));for(let j=0;j<8;j++)addMolecule(pick(['A','B','C','D'])+pick(['A','B','C','D']),c.x+range(-c.r,c.r),c.y+range(-c.r,c.r),c.id)}log('Artificial chemistry initialised: heterogeneous monomers, seeded compartments and an energy landscape.');}
 function species(){let map=new Map();for(let m of entities)if(m.seq){let v=map.get(m.seq)||{seq:m.seq,n:0,energy:0,age:0};v.n++;v.energy+=m.energy;v.age+=m.age;map.set(m.seq,v)}return [...map.values()]}
 function compById(id){return entities.find(e=>e.id===id&&e.r)}
-function fieldIndex(x,y){return Math.min(fh-1,Math.floor(clamp(y,0,.999999)*fh))*fw+Math.min(fw-1,Math.floor(clamp(x,0,.999999)*fw))}\nfunction energyAt(x,y){return field[fieldIndex(x,y)]?.energy||.4}
+function fieldIndex(x,y){return Math.min(fh-1,Math.floor(clamp(y,0,.999999)*fh))*fw+Math.min(fw-1,Math.floor(clamp(x,0,.999999)*fw))}
+function energyAt(x,y){return field[fieldIndex(x,y)]?.energy||.4}
 function recordEdge(a,b,type){let e=edges.find(e=>e.a===a&&e.b===b&&e.type===type);if(e){e.count++;e.rate=cl(e.rate+.012,0,1.5)}else if(edges.length<Math.floor(150+val('budget')*18))edges.push({a,b,type,count:1,rate:range(.15,.7),fitness:0})}
 function operatorMutation(){const m=val('mutation')/100*(val('topology')/50),op=pick(['rate','topology','catalyst','specificity']);if(rand()>m)return;let s=species();if(s.length<2)return;let a=pick(s),b=pick(s);recordEdge(a.seq,b.seq,op);let e=edges.at(-1);if(e){e.rate=cl(e.rate+range(-.18,.18),.02,1.5);e.mutation=op}}
 function stepA(){
